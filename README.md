@@ -37,24 +37,3 @@ artwork/                   Source artwork, previews, and animation references
 runs/                      Local game worlds, settings, and logs (ignored)
 ```
 
-Nimbus no longer includes built-in glide, glide recharge, its resource bar, or glide
-boost. Existing player gene saves remain compatible; obsolete glide data is ignored
-and removed on the next save. Client and server must both use this updated version
-because the removed glide packets change the network protocol. Ordinary elytra
-equipment remains usable.
-
-Inside each gene, `server/` contains server gameplay, `client/` contains rendering
-and input, and `network/` contains its payloads. Other packages such as `effect/`,
-`entity/`, `menu/`, and `data/` hold that gene's content. Put reusable systems in
-`core/` and gene-specific behavior beside its gene. Keep client-only Minecraft APIs
-in client code; some existing shared state and payload handlers need care during refactoring.
-
-`build.gradle` defines dependencies, run configurations, and verification tasks.
-`gradle.properties` holds mod identity and version settings. `.github/workflows/`
-contains CI. Generated output and caches live in `build/` and `.gradle/`.
-Keep Minecraft's resource directory conventions when adding assets or data.
-
-See [feature notes](docs/features/) and [artwork instructions](artwork/README.md)
-for design context and asset rebuilding. `TEMPLATE_LICENSE.txt` retains the
-NeoForge template notice. Follow the [comment style](docs/comment-style.md) when
-documenting code.
