@@ -19,12 +19,14 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
     private int ignitionCharge = 0;
     private int ignitionTimer = 0;
     private int ignitionCooldownTicks = 0;
+    private int ignitionCooldownDuration = 0;
     private boolean ignitionQuickTimeActive = false;
     private int ignitionQuickTimeZoneStart = 42;
     private int ignitionQuickTimeZoneWidth = 12;
     private int rageBar = 0;
     private int overheatBar = 0;
     private boolean overheatPrimaryLocked = false;
+    private long terraArmorCooldownUntil = 0L;
     // Resource limits.
     private static final int MAX_SMOKE_RESOURCE = 70;
     private static final int MAX_IGNITION_CHARGE = 100;
@@ -56,11 +58,14 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
         this.ignitionCharge = other.ignitionCharge;
         this.ignitionTimer = other.ignitionTimer;
         this.ignitionCooldownTicks = other.ignitionCooldownTicks;
+        this.ignitionCooldownDuration = other.ignitionCooldownDuration;
         this.ignitionQuickTimeActive = other.ignitionQuickTimeActive;
         this.ignitionQuickTimeZoneStart = other.ignitionQuickTimeZoneStart;
         this.ignitionQuickTimeZoneWidth = other.ignitionQuickTimeZoneWidth;
         this.rageBar = other.rageBar;
         this.overheatBar = other.overheatBar;
+        this.overheatPrimaryLocked = other.overheatPrimaryLocked;
+        this.terraArmorCooldownUntil = other.terraArmorCooldownUntil;
     }
 
     /**
@@ -75,6 +80,7 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
         this.ignitionCharge = 0;
         this.ignitionTimer = 0;
         this.ignitionCooldownTicks = 0;
+        this.ignitionCooldownDuration = 0;
         this.ignitionQuickTimeActive = false;
         this.ignitionQuickTimeZoneStart = 42;
         this.ignitionQuickTimeZoneWidth = 12;
@@ -99,6 +105,7 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
         this.ignitionCharge = 0;
         this.ignitionTimer = 0;
         this.ignitionCooldownTicks = 0;
+        this.ignitionCooldownDuration = 0;
         this.ignitionQuickTimeActive = false;
         this.ignitionQuickTimeZoneStart = 42;
         this.ignitionQuickTimeZoneWidth = 12;
@@ -184,6 +191,15 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
 
     public void setIgnitionCooldownTicks(int ticks) {
         this.ignitionCooldownTicks = Math.max(0, ticks);
+        if (ignitionCooldownTicks == 0) ignitionCooldownDuration = 0;
+    }
+
+    public int getIgnitionCooldownDuration() {
+        return ignitionCooldownDuration;
+    }
+
+    public void setIgnitionCooldownDuration(int duration) {
+        ignitionCooldownDuration = Math.max(ignitionCooldownTicks, duration);
     }
 
     public boolean isIgnitionQuickTimeActive() {
@@ -224,6 +240,8 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
 
     public boolean isOverheatPrimaryLocked() { return overheatPrimaryLocked; }
     public void setOverheatPrimaryLocked(boolean locked) { this.overheatPrimaryLocked = locked; }
+    public long getTerraArmorCooldownUntil() { return terraArmorCooldownUntil; }
+    public void setTerraArmorCooldownUntil(long value) { this.terraArmorCooldownUntil = Math.max(0L, value); }
 
     // Persistence.
     @Override
@@ -238,11 +256,14 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
         tag.putInt("ignitionCharge", ignitionCharge);
         tag.putInt("ignitionTimer", ignitionTimer);
         tag.putInt("ignitionCooldownTicks", ignitionCooldownTicks);
+        tag.putInt("ignitionCooldownDuration", ignitionCooldownDuration);
         tag.putBoolean("ignitionQuickTimeActive", ignitionQuickTimeActive);
         tag.putInt("ignitionQuickTimeZoneStart", ignitionQuickTimeZoneStart);
         tag.putInt("ignitionQuickTimeZoneWidth", ignitionQuickTimeZoneWidth);
         tag.putInt("rageBar", rageBar);
         tag.putInt("overheatBar", overheatBar);
+        tag.putBoolean("overheatPrimaryLocked", overheatPrimaryLocked);
+        tag.putLong("terraArmorCooldownUntil", terraArmorCooldownUntil);
         return tag;
     }
 
@@ -257,10 +278,13 @@ public class PlayerGeneData implements INBTSerializable<CompoundTag> {
         setIgnitionCharge(tag.getInt("ignitionCharge"));
         setIgnitionTimer(tag.getInt("ignitionTimer"));
         setIgnitionCooldownTicks(tag.getInt("ignitionCooldownTicks"));
+        setIgnitionCooldownDuration(tag.getInt("ignitionCooldownDuration"));
         setIgnitionQuickTimeActive(tag.getBoolean("ignitionQuickTimeActive"));
         setIgnitionQuickTimeZoneStart(tag.contains("ignitionQuickTimeZoneStart") ? tag.getInt("ignitionQuickTimeZoneStart") : 42);
         setIgnitionQuickTimeZoneWidth(tag.contains("ignitionQuickTimeZoneWidth") ? tag.getInt("ignitionQuickTimeZoneWidth") : 12);
         setRageBar(tag.contains("rageBar") ? tag.getInt("rageBar") : 0);
         setOverheatBar(tag.contains("overheatBar") ? tag.getInt("overheatBar") : 0);
+        setOverheatPrimaryLocked(tag.getBoolean("overheatPrimaryLocked"));
+        setTerraArmorCooldownUntil(tag.getLong("terraArmorCooldownUntil"));
     }
 }

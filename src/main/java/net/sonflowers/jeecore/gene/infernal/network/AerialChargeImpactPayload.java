@@ -6,6 +6,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.sonflowers.jeecore.JeeCore;
+import net.sonflowers.jeecore.gene.infernal.client.PounceImpactBlastRenderer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -47,6 +49,7 @@ public record AerialChargeImpactPayload(UUID playerUUID, double x, double y, dou
             if (ctx.flow().getReceptionSide().isClient()) {
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 if (mc.player != null) {
+                    PounceImpactBlastRenderer.spawn(new Vec3(payload.x(), payload.y(), payload.z()));
                     double distanceSq = mc.player.position().distanceToSqr(payload.x(), payload.y(), payload.z());
                     boolean isImpactingPlayer = mc.player.getUUID().equals(payload.playerUUID());
                     // Apply screen shake to players within 20 blocks.
@@ -55,8 +58,7 @@ public record AerialChargeImpactPayload(UUID playerUUID, double x, double y, dou
                         float intensity = isImpactingPlayer ? 1.0f : (float) Math.max(0.35, proximity);
                         net.sonflowers.jeecore.gene.nimbus.client.WindRenderer.screenShakeIntensity =
                                 Math.max(net.sonflowers.jeecore.gene.nimbus.client.WindRenderer.screenShakeIntensity, 1.12f * intensity);
-                        net.sonflowers.jeecore.gene.infernal.client.InfernalAerialChargeRenderer.triggerImpactEffects(
-                                new net.minecraft.world.phys.Vec3(payload.x(), payload.y(), payload.z()), 1.0f * intensity);
+                        net.sonflowers.jeecore.gene.infernal.client.InfernalAerialChargeRenderer.triggerImpactFrame(0.72f * intensity);
                     }
                 }
             }

@@ -125,15 +125,18 @@ movement effects. Test repeated attacks both inside and after each 1.2-second do
 - [ ] Other players see the correct stage and animation, including when entering viewing range.
 - [ ] Appearance remains stable at different frame rates.
 
-## Subtle three-bar HUD
+## Subtle three-arrow HUD
 
-- [ ] There are exactly three small bars with no text, numerals, wind glyphs, or extra meter.
-- [ ] The bars fill progressively toward I, II, and III.
-- [ ] Earning a stage highlights the corresponding bar; losing it removes that highlight.
-- [ ] Promotion/demotion briefly flashes the affected bar.
-- [ ] Empty bars are faint; decay has a muted tint.
+- [ ] There are exactly three upward arrows with no text, numerals, or extra meter.
+- [ ] Three bordered upward chevrons replace the horizontal bars, with no text or background panel.
+- [ ] Pixels fill each arrow from bottom to top: bottom = I, middle = II, top = III.
+- [ ] Each newly earned arrow completes immediately and flashes white when its Nimble stage appears.
+- [ ] Earned arrows remain full through the existing stage hysteresis; dodge/demotion immediately removes the spent stage's fill.
+- [ ] At III, narrow lighter/white waves repeatedly move upward through the entire filled stack.
+- [ ] The waves stay clipped inside the arrows and stop when Nimble III is lost.
+- [ ] Empty arrows are faint; decay and demotion have a muted tint.
 - [ ] The HUD sits comfortably at your preferred GUI scale; the old glide meter is absent.
-- [ ] F1 hides the bars.
+- [ ] F1 hides the arrows.
 
 ## Existing stage feedback
 

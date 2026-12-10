@@ -10,6 +10,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +22,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeVfxPayload;
+import net.sonflowers.jeecore.gene.infernal.network.RageEndPayload;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneDataAttachment;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
@@ -63,16 +65,19 @@ public class GeneEventHandler {
         PlayerGeneData originalData = event.getOriginal().getData(GeneDataAttachment.PLAYER_GENE_DATA);
         PlayerGeneData newData = event.getEntity().getData(GeneDataAttachment.PLAYER_GENE_DATA);
         newData.copyFrom(originalData);
-        if (event.isWasDeath() && newData.getGene() == Gene.TERRAGOLEM) {
-            net.sonflowers.jeecore.gene.terragolem.server.TerragolemOverheatManager.clearHeat(event.getEntity());
-        }
+        if (event.getEntity() instanceof ServerPlayer player && newData.getGene() == Gene.TERRAGOLEM)
+            net.sonflowers.jeecore.gene.terragolem.server.TerragolemOverheatManager.restoreHeat(player);
         newData.setSmokeFormActive(false);
         newData.setIgnitionCharge(0);
         newData.setIgnitionTimer(0);
         newData.setIgnitionQuickTimeActive(false);
         if (event.isWasDeath()) {
             newData.setRageBar(0);
+            boolean wasRaging = RageManager.isRaging(event.getEntity().getUUID());
             RageManager.endRage(event.getEntity().getUUID());
+            if (wasRaging && event.getOriginal() instanceof ServerPlayer original) {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(original, new RageEndPayload(original.getUUID()));
+            }
             InfernalAerialChargeManager.clearPounceCharges(event.getEntity());
         }
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -86,6 +91,11 @@ public class GeneEventHandler {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            if (player.hasData(GeneDataAttachment.TERRAGOLEM_FUEL_DATA)) {
+                player.getData(GeneDataAttachment.TERRAGOLEM_FUEL_DATA).returnLegacyFuel(player);
+            }
+            if (GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM)
+                net.sonflowers.jeecore.gene.terragolem.server.TerragolemOverheatManager.restoreHeat(player);
             if (!GeneHelper.hasChosen(player)) {
                 PacketDistributor.sendToPlayer(player, new OpenGeneScreenPayload());
             } else {
@@ -168,6 +178,7 @@ public class GeneEventHandler {
 
         if (event.getSource().getEntity() instanceof Player attacker
                 && event.getEntity() instanceof net.minecraft.world.entity.LivingEntity target
+                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
                 && InfernalChargeManager.isReady(attacker)) {
             event.setAmount(event.getAmount() * 1.6f);
             InfernalChargeManager.applyChargedHit(attacker, target);
@@ -296,18 +307,16 @@ public class GeneEventHandler {
             target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 80));
             if (player.getRandom().nextFloat() < 0.45f) {
                 if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                    // Reuse ignition charge explosion renderer.
-                    Vec3 targetPos = target.position().add(0, target.getBbHeight() * 0.5, 0);
+                    Vec3 feet = target.position();
+                    Vec3 targetPos = feet.add(0, target.getBbHeight() * 0.5, 0);
                     IgnitionChargeVfxPayload payload = new IgnitionChargeVfxPayload(
-                            target.getId(), targetPos, true, false);
+                            target.getId(), targetPos, true, false, player.getId(), feet, false);
                     PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, payload);
 
                     serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
                             target.getX(), target.getY() + 1.0, target.getZ(), 8, 0.5, 0.5, 0.5, 0.3);
-                    serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
-                            target.getX(), target.getY() + 1.0, target.getZ(), 2, 0.4, 0.5, 0.4, 1.0);
-                    serverLevel.explode(null, target.getX(), target.getY(), target.getZ(),
-                            1.0f, false, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+                    InfernalChargeManager.explodeWithoutBlastParticles(
+                            serverLevel, feet, 1.0f, false, Level.ExplosionInteraction.NONE);
                 }
                 target.setDeltaMovement(target.getDeltaMovement().add(0.0, 0.06, 0.0));
                 target.hurtMarked = true;

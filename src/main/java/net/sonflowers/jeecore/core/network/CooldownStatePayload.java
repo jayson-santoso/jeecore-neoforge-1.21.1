@@ -13,14 +13,17 @@ import net.sonflowers.jeecore.core.client.ClientHudState;
 /**
  * Clientbound payload. Updates one local HUD cooldown; durations are in game ticks.
  */
-public record CooldownStatePayload(boolean primary, int remainingTicks, int maxTicks) implements CustomPacketPayload {
+public record CooldownStatePayload(int slot, int remainingTicks, int maxTicks) implements CustomPacketPayload {
+    public static final int PRIMARY = 0;
+    public static final int SECONDARY = 1;
+    public static final int ALTERNATIVE = 2;
     public static final CustomPacketPayload.Type<CooldownStatePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "cooldown_state"));
 
     public static final StreamCodec<ByteBuf, CooldownStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.BOOL,
-                    CooldownStatePayload::primary,
+                    ByteBufCodecs.VAR_INT,
+                    CooldownStatePayload::slot,
                     ByteBufCodecs.INT,
                     CooldownStatePayload::remainingTicks,
                     ByteBufCodecs.INT,
@@ -36,8 +39,9 @@ public record CooldownStatePayload(boolean primary, int remainingTicks, int maxT
     public static void handle(CooldownStatePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             Minecraft mc = Minecraft.getInstance();
-            double gameTime = mc.level != null ? mc.level.getGameTime() : 0.0;
-            ClientHudState.setCooldown(payload.primary(), payload.remainingTicks(), payload.maxTicks(), gameTime);
+            if (mc.level == null) return;
+            double gameTime = ClientHudState.snapshotGameTime(mc);
+            ClientHudState.setCooldown(payload.slot(), payload.remainingTicks(), payload.maxTicks(), gameTime);
         });
     }
 }

@@ -7,12 +7,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.gene.terragolem.client.TerragolemMalfunctionRenderer;
+import net.sonflowers.jeecore.gene.terragolem.client.TerragolemRepairSparkRenderer;
 import java.util.UUID;
 
 /**
- * Clientbound payload. Updates client malfunction state or triggers an overheat burst.
+ * Clientbound payload for heat feedback and Terragolem spark or smoke bursts.
  */
 public record TerragolemMalfunctionPayload(UUID player, float heat, int timeoutTicks, int burstKind) implements CustomPacketPayload {
+    public static final int REFUEL_BURST = 1;
+    public static final int REPAIR_BURST = 2;
+    public static final int ARMOR_GRACE_SMOKE = 3;
+
     public TerragolemMalfunctionPayload(UUID player, float heat, int timeoutTicks) {
         this(player, heat, timeoutTicks, 0);
     }
@@ -30,8 +35,12 @@ public record TerragolemMalfunctionPayload(UUID player, float heat, int timeoutT
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
     public static void handle(TerragolemMalfunctionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (payload.burstKind == 0) TerragolemMalfunctionRenderer.update(payload.player, payload.heat, payload.timeoutTicks);
-            else TerragolemMalfunctionRenderer.burst(payload.player, payload.burstKind == 1);
+            switch (payload.burstKind) {
+                case 0 -> TerragolemMalfunctionRenderer.update(payload.player, payload.heat, payload.timeoutTicks);
+                case REFUEL_BURST -> TerragolemRepairSparkRenderer.spawn(payload.player, true);
+                case REPAIR_BURST -> TerragolemRepairSparkRenderer.spawn(payload.player, false);
+                case ARMOR_GRACE_SMOKE -> TerragolemRepairSparkRenderer.spawnArmorGraceSmoke(payload.player);
+            }
         });
     }
 }

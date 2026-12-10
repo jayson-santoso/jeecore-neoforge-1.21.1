@@ -199,17 +199,10 @@ public final class SporeRingRenderer {
             float phase = phase(entry.getKey());
             float opacity = enter * (1 - exit);
             float radius = 0.85f * enter * (1 + 0.2f * exit);
-            rings.add(new Ring(ground, radius, opacity, phase));
+            float blessingOpacity = opacity * 0.65f;
+            rings.add(new Ring(ground, radius, blessingOpacity, phase));
             float height = 0.85f + 0.15f * Mth.sin((float) (now * 0.13) + phase + 0.7f);
-            columns.add(new Column(ground, radius * 0.86f, height * enter * (1 - exit), opacity, phase));
-        }
-        for (var entity : level.entitiesForRendering()) {
-            if (!(entity instanceof DryadSporeEntity spore) || spore.isRemoved() || spore.isBlinkHidden()) continue;
-            Vec3 base = ground(level, spore.getPosition(partial));
-            if (base == null || base.distanceToSqr(camera) > 32 * 32) continue;
-            float fade = Mth.clamp((DryadSporeEntity.LIFETIME_TICKS - spore.getSporeAge() - partial) / 40, 0.2f, 1);
-            // About alpha 8/255 at the base, falling to zero over a short column.
-            columns.add(new Column(base, 0.29f, 0.45f, fade * 0.16f, phase(spore.getUUID())));
+            columns.add(new Column(ground, radius * 0.86f, height * enter * (1 - exit), blessingOpacity, phase));
         }
         if (rings.isEmpty() && columns.isEmpty() && SPARKS.isEmpty()) return;
         Matrix4f matrix = event.getPoseStack().last().pose();

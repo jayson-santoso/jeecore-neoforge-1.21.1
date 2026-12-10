@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.sonflowers.jeecore.core.registry.ModSounds;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -70,9 +71,10 @@ public class TerragolemReadyUpManager {
 
     // Player UUID to level game time at which the ready-up state started.
     private static final Map<UUID, Long> READY_UP_PLAYERS = new ConcurrentHashMap<>();
-    // Player UUID to frozen charge of the flare held after a right-button press release, until
-    // right-button release.
-    private static final Map<UUID, Float> HELD_PLAYERS = new ConcurrentHashMap<>();
+    // The sustained beam uses the former 30-block visual preset.
+    private static final float HELD_FLARE_CHARGE = 4f / 6f;
+    // Player UUID to held flare strength.
+    private static final Map<UUID, Boolean> HELD_PLAYERS = new ConcurrentHashMap<>();
     // Player UUID to game time at which the post-release stun ends.
     private static final Map<UUID, Long> AFTERMATH_PLAYERS = new ConcurrentHashMap<>();
     // Player UUID to game time at which the bigger timeout stun ends.
@@ -95,14 +97,13 @@ public class TerragolemReadyUpManager {
 
     // Charge lifecycle.
     public static void activate(Player player) {
-        if (player.level().isClientSide || !player.isAlive() || GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM) return;
-        if (isReadyUp(player.getUUID())) return;
+        if (!canStartBeam(player) || !AbilityHandler.canUsePrimary(player)) return;
 
+        TerragolemRepairManager.interrupt(player);
         READY_UP_PLAYERS.put(player.getUUID(), player.level().getGameTime());
         applyChargeAttributes(player);
-        AbilityHandler.setPrimaryCooldown(player);
         sync(player, true);
-        TerragolemSoundManager.play(player, SoundEvents.DEEPSLATE_BREAK, 0.65f, 0.7f);
+        TerragolemSoundManager.play(player, ModSounds.TERRAGOLEM_PRIMARY_IGNITE.get(), 0.85f, 1.0f);
     }
 
     public static void tick(Player player) {
@@ -138,11 +139,13 @@ public class TerragolemReadyUpManager {
         long elapsed = now - start;
         if (elapsed > 0 && elapsed < CHARGE_TICKS && elapsed % 10 == 0) {
             float charge = elapsed / (float) CHARGE_TICKS;
-            TerragolemSoundManager.play(player, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.18f + charge * 0.12f, 0.7f + charge * 0.5f);
+            TerragolemSoundManager.play(player, ModSounds.TERRAGOLEM_PRIMARY_CHARGE.get(),
+                    0.45f + charge * 0.3f, 0.76f + charge * 0.55f);
         }
         if (elapsed >= CHARGE_TICKS && elapsed < READY_UP_DURATION_TICKS && elapsed % 8 == 0) {
-            TerragolemSoundManager.play(player, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 1.0f, 0.65f);
-            TerragolemSoundManager.play(player, SoundEvents.REDSTONE_TORCH_BURNOUT, 0.35f, 0.85f);
+            float warning = (elapsed - CHARGE_TICKS) / (float) WARNING_TICKS;
+            TerragolemSoundManager.play(player, ModSounds.TERRAGOLEM_PRIMARY_CRITICAL.get(),
+                    0.74f + warning * 0.18f, 0.94f + warning * 0.32f);
         }
         if (elapsed >= READY_UP_DURATION_TICKS) {
             // No follow-up input received within the window; ready-up ends with the big stun.
@@ -156,12 +159,16 @@ public class TerragolemReadyUpManager {
         if (player.level().isClientSide) return;
         boolean hadState = hasTransientState(player);
         boolean held = HELD_PLAYERS.remove(player.getUUID()) != null;
-        READY_UP_PLAYERS.remove(player.getUUID());
+        boolean charged = READY_UP_PLAYERS.remove(player.getUUID()) != null;
         AFTERMATH_PLAYERS.remove(player.getUUID());
         BIG_STUN_PLAYERS.remove(player.getUUID());
         ACTION_BAR_STATES.remove(player.getUUID());
         PLAYER_JUMPS.remove(player.getUUID());
-        if (held) BeamManager.setBeaming(player, false);
+        if (charged) AbilityHandler.setPrimaryCooldown(player);
+        if (held) {
+            BeamManager.setBeaming(player, false);
+            AbilityHandler.setSecondaryCooldown(player);
+        }
         removeReadyUpAttributes(player);
         if (hadState) clearActionBar(player);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new TerragolemResetPayload(player.getUUID()));
@@ -204,6 +211,7 @@ public class TerragolemReadyUpManager {
 
     private static void cancel(Player player, boolean expired) {
         if (READY_UP_PLAYERS.remove(player.getUUID()) == null) return;
+        AbilityHandler.setPrimaryCooldown(player);
         removeReadyUpAttributes(player);
         ACTION_BAR_STATES.remove(player.getUUID());
         clearActionBar(player);
@@ -225,6 +233,10 @@ public class TerragolemReadyUpManager {
         return AFTERMATH_PLAYERS.containsKey(uuid);
     }
 
+    public static boolean isInBigStun(UUID uuid) {
+        return BIG_STUN_PLAYERS.containsKey(uuid);
+    }
+
     public static int getRemainingTicks(Player player) {
         Long start = READY_UP_PLAYERS.get(player.getUUID());
         if (start == null) return 0;
@@ -238,39 +250,37 @@ public class TerragolemReadyUpManager {
         return (int) Math.min(SEGMENTS, Math.max(0, elapsed / (CHARGE_TICKS / SEGMENTS)));
     }
 
-    // Mouse clicks captured client-side; button 0 = left, 1 = right.
-    public static void handleClick(Player player, int button, boolean down) {
-        if (player.level().isClientSide || !player.isAlive() || GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM) return;
-        if (button == 0) {
-            // Left-button release requires at least 1 fully charged segment.
-            if (down && isReadyUp(player.getUUID()) && getFullyChargedSegments(player) >= 1) {
-                release(player);
-            }
-            return;
-        }
-        if (button != 1) return;
-        if (down) {
-            if (!isReadyUp(player.getUUID())) return;
-            int segments = getFullyChargedSegments(player);
-            // Right click is only listened to once at least 3 segments are fully charged.
-            if (segments < 3) return;
-            hold(player, segments);
+    private static boolean canStartBeam(Player player) {
+        UUID id = player.getUUID();
+        return !player.level().isClientSide && player.isAlive() && !player.isSpectator()
+                && GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM && !TerraArmorManager.isActive(player)
+                && !TerragolemOverheatManager.isPrimaryLocked(id) && !isReadyUp(id) && !isHeld(id)
+                && !isInAftermath(id) && !isInBigStun(id);
+    }
+
+    public static void cancelPrimary(Player player) {
+        cancel(player, false);
+    }
+
+    public static void releasePrimary(Player player) {
+        if (!isReadyUp(player.getUUID())) return;
+        if (TerraArmorManager.isActive(player) || TerragolemOverheatManager.isPrimaryLocked(player.getUUID())) {
+            cancelPrimary(player);
+        } else if (getRemainingTicks(player) == 0) {
+            timeout(player);
         } else {
-            // right-button release is only listened to after a right-button press (while the flare
-            // is held).
-            if (isHeld(player.getUUID())) {
-                releaseHold(player);
-            }
+            firePrimary(player);
         }
     }
 
-    private static void release(Player player) {
-        int segments = getFullyChargedSegments(player);
+    private static void firePrimary(Player player) {
+        TerragolemRepairManager.interrupt(player);
+        int segments = Math.max(1, getFullyChargedSegments(player));
         boolean jumpBoost = isAirborneFromPlayerJump(player);
         TerragolemAbilityFuelManager.consumeBurst(player, segments);
-        TerragolemSoundManager.burst(player, segments);
         // Ends the ready-up vfx and charge bar, plays the flash release burst.
         cancel(player, true);
+        TerragolemSoundManager.burst(player, (segments - 1) / (float) (SEGMENTS - 1));
         // Single-tick burst beam raycast.
         fireBurstBeam(player, segments);
         spawnGroundDustPillar(player);
@@ -299,7 +309,7 @@ public class TerragolemReadyUpManager {
         applyStunAttributes(player, -0.6);
     }
 
-    // Left-button primary: single-tick raycast beam (100 blocks, stopped by block/entity
+    // Charged primary: single-tick raycast beam (100 blocks, stopped by block/entity
     // collision), damage and knockback scaled by the charged segments.
     private static void fireBurstBeam(Player player, int segments) {
         Vec3 start = player.getEyePosition();
@@ -368,13 +378,9 @@ public class TerragolemReadyUpManager {
                 30, 1.25, 0.08, 1.25, 0.12);
     }
 
-    // Ends ready-up but freezes the flare render (size and color) until right-button release,
-    // keeping the slowness and jump lock for the duration of the hold.
-    private static void hold(Player player, int segments) {
-        Long start = READY_UP_PLAYERS.get(player.getUUID());
-        if (start == null) return;
-        float frozenCharge = Math.min(1.0f, (player.level().getGameTime() - start) / (float) CHARGE_TICKS);
-        cancel(player, true);
+    public static void startHold(Player player) {
+        if (!canStartBeam(player) || !AbilityHandler.canUseSecondary(player)) return;
+        TerragolemRepairManager.interrupt(player);
         // Knockback recoil opposite the player's facing (ignored while sneaking).
         if (!player.isShiftKeyDown()) {
             Vec3 look = player.getLookAngle();
@@ -382,27 +388,25 @@ public class TerragolemReadyUpManager {
             player.hurtMarked = true;
         }
         applyStunAttributes(player, -0.6);
-        // Keep the beam active for the duration of the hold, with range scaled by the charged
-        // segments: 3 -> 20, 4 -> 30, 5 -> 40, 6 -> 50.
+        boolean altLoop = player.getRandom().nextBoolean();
+        HELD_PLAYERS.put(player.getUUID(), altLoop);
         BeamManager.setBeaming(player, true);
-        TerragolemSoundManager.play(player, SoundEvents.ZOMBIE_VILLAGER_CURE, 0.85f, 0.65f);
-        BeamManager.setBeamRange(player, switch (segments) {
-            case 4 -> 30.0;
-            case 5 -> 40.0;
-            case 6 -> 50.0;
-            default -> 20.0;
-        });
-        HELD_PLAYERS.put(player.getUUID(), frozenCharge);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new TerragolemFlareHoldPayload(player.getUUID(), true, frozenCharge));
+        spawnReleaseBurst(player);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new TerragolemFlareHoldPayload(player.getUUID(), true, HELD_FLARE_CHARGE, altLoop, true));
     }
 
     private static void releaseHold(Player player) {
         if (HELD_PLAYERS.remove(player.getUUID()) == null) return;
+        TerragolemRepairManager.interrupt(player);
         BeamManager.setBeaming(player, false);
-        TerragolemSoundManager.play(player, SoundEvents.BEACON_DEACTIVATE, 0.7f, 0.75f);
-        TerragolemSoundManager.play(player, SoundEvents.FIRE_EXTINGUISH, 0.45f, 0.65f);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new TerragolemFlareHoldPayload(player.getUUID(), false, 0.0f));
-        // 2 second stun after the right click is released.
+        AbilityHandler.setSecondaryCooldown(player);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new TerragolemFlareHoldPayload(player.getUUID(), false, 0.0f, false, false));
+        TerragolemSoundManager.play(player, ModSounds.TERRAGOLEM_SECONDARY_BEAM_RELEASE.get(), 1.0f, 1.0f);
+        TerragolemSoundManager.play(player, SoundEvents.BEACON_DEACTIVATE, 0.65f, 0.75f);
+        TerragolemSoundManager.play(player, SoundEvents.FIRE_EXTINGUISH, 0.40f, 0.65f);
+        // Keep the two-second aftermath after ending a sustained beam.
         AFTERMATH_PLAYERS.put(player.getUUID(), player.level().getGameTime() + 40);
         applyStunAttributes(player, -0.6);
     }
@@ -421,9 +425,7 @@ public class TerragolemReadyUpManager {
                     new net.sonflowers.jeecore.gene.terragolem.network.TerragolemMalfunctionPayload(
                             sp.getUUID(), -1.0f, BIG_STUN_TICKS));
         }
-        TerragolemSoundManager.play(player, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 1.0f, 0.65f);
-        TerragolemSoundManager.play(player, SoundEvents.REDSTONE_TORCH_BURNOUT, 0.65f, 0.6f);
-        TerragolemSoundManager.play(player, SoundEvents.FIRE_EXTINGUISH, 0.7f, 0.7f);
+        TerragolemSoundManager.play(player, ModSounds.TERRAGOLEM_PRIMARY_TIMEOUT.get(), 1.0f, 1.0f);
         TerragolemAbilityFuelManager.consume(player, TerragolemAbilityFuelManager.TIMEOUT_HUNGER_COST);
         cancel(player, true);
         applyBigStun(player);
@@ -599,14 +601,21 @@ public class TerragolemReadyUpManager {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        // Sync all currently readying-up and held players to the newly joined player.
+        // Sync all currently readying-up players to the newly joined player.
         if (event.getEntity() instanceof ServerPlayer sp) {
             for (UUID uuid : READY_UP_PLAYERS.keySet()) {
                 PacketDistributor.sendToPlayer(sp, new TerragolemReadyUpStatePayload(uuid, true));
             }
-            for (Map.Entry<UUID, Float> entry : HELD_PLAYERS.entrySet()) {
-                PacketDistributor.sendToPlayer(sp, new TerragolemFlareHoldPayload(entry.getKey(), true, entry.getValue()));
-            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (!(event.getEntity() instanceof ServerPlayer observer) || !(event.getTarget() instanceof ServerPlayer player)) return;
+        Boolean altLoop = HELD_PLAYERS.get(player.getUUID());
+        if (altLoop != null) {
+            PacketDistributor.sendToPlayer(observer,
+                    new TerragolemFlareHoldPayload(player.getUUID(), true, HELD_FLARE_CHARGE, altLoop, false));
         }
     }
 

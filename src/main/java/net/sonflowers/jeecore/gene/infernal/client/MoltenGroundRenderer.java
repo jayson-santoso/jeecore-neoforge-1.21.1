@@ -5,6 +5,7 @@ import net.sonflowers.jeecore.gene.infernal.network.MoltenGroundVfxPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -30,13 +31,14 @@ public class MoltenGroundRenderer {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "textures/effects/molten_ground.png");
     private static final float EFFECT_SIZE = 6.0f; // Size of the molten ground decal.
     private static final int EFFECT_DURATION_TICKS = 100; // 5 seconds at 20 ticks/second.
+    private static ClientLevel effectLevel;
 
     /**
      * Add a molten ground effect at the specified position. Called from MoltenGroundVfxPayload
      * when receiving packet from server.
      */
     public static void addMoltenGround(double x, double y, double z) {
-        var level = Minecraft.getInstance().level;
+        ClientLevel level = syncLevel();
         if (level == null) return;
         ACTIVE_EFFECTS.add(new MoltenGroundEffect(x, y, z, level.getGameTime()));
     }
@@ -44,12 +46,10 @@ public class MoltenGroundRenderer {
     @SubscribeEvent
     public static void onRenderWorld(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (ACTIVE_EFFECTS.isEmpty()) return;
-
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-
-        long currentGameTime = mc.level.getGameTime();
+        ClientLevel level = syncLevel();
+        if (level == null || ACTIVE_EFFECTS.isEmpty()) return;
+        long currentGameTime = level.getGameTime();
 
         Iterator<MoltenGroundEffect> iterator = ACTIVE_EFFECTS.iterator();
         while (iterator.hasNext()) {
@@ -66,12 +66,20 @@ public class MoltenGroundRenderer {
 
         Vector3f cameraPos = event.getCamera().getPosition().toVector3f();
 
-        // First render all molten ground textures.
         VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(TEXTURE));
         for (MoltenGroundEffect effect : ACTIVE_EFFECTS) {
             renderMoltenGround(poseStack, vertexConsumer, effect, cameraPos, currentGameTime);
         }
         bufferSource.endBatch(RenderType.entityTranslucent(TEXTURE));
+    }
+
+    private static ClientLevel syncLevel() {
+        ClientLevel current = Minecraft.getInstance().level;
+        if (effectLevel != current) {
+            ACTIVE_EFFECTS.clear();
+            effectLevel = current;
+        }
+        return current;
     }
 
     private static void renderMoltenGround(PoseStack poseStack, VertexConsumer vertexConsumer, 

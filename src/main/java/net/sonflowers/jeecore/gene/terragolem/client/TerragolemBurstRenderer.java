@@ -20,7 +20,6 @@ public class TerragolemBurstRenderer {
     private static final int SMOKE_LIFETIME_TICKS = 16;
     private static final int EFFECT_LIFETIME_TICKS = 20;
     private static final int SPARK_COUNT = 9;
-    private static final int HEAD_SMOKE_PUFFS = 4;
     private static final int IMPACT_SMOKE_PUFFS = 5;
     private static final double INV_SQRT_TWO = 0.7071067811865476;
 
@@ -35,6 +34,7 @@ public class TerragolemBurstRenderer {
         if (mc.level == null) return;
         Player player = mc.level.getPlayerByUUID(playerUUID);
         if (player == null) return;
+        TerragolemRepairSparkRenderer.spawnBeamSmoke(playerUUID);
 
         Vec3 start = player.getEyePosition();
         Vec3 end = new Vec3(endX, endY, endZ);
@@ -74,13 +74,12 @@ public class TerragolemBurstRenderer {
     }
 
     /**
-     * Standard-alpha pass: dense, fast smoke at the muzzle and real impact point.
+     * Standard-alpha pass for smoke at the impact point.
      */
     public static void renderSmoke(BufferBuilder buffer, Matrix4f matrix, Vec3 camera, double gameTime) {
         if (BURSTS.isEmpty()) return;
         for (Burst burst : BURSTS) {
             double age = gameTime - burst.startTime;
-            renderHeadSmoke(buffer, matrix, camera, burst, age);
             if (burst.impact) renderImpactSmoke(buffer, matrix, camera, burst, age);
         }
     }
@@ -135,21 +134,6 @@ public class TerragolemBurstRenderer {
                     r, Math.min(255, g + 75), Math.min(255, b + 45), (int) (72 * life));
             drawFacingQuad(buffer, matrix, center, right, up, coreSize, coreSize,
                     255, 255, 225, (int) (250 * life));
-        }
-    }
-
-    private static void renderHeadSmoke(BufferBuilder buffer, Matrix4f matrix, Vec3 camera,
-                                        Burst burst, double age) {
-        for (int i = 0; i < HEAD_SMOKE_PUFFS; i++) {
-            double puffAge = age - i * 0.85;
-            if (puffAge < 0.0 || puffAge > SMOKE_LIFETIME_TICKS - 3.0) continue;
-            float progress = (float) (puffAge / (SMOKE_LIFETIME_TICKS - 3.0));
-            double sway = Math.sin(burst.startTime * 0.37 + i * 2.11) * (0.025 + progress * 0.045);
-            Vec3 center = burst.start.add(burst.dir.scale(0.48 + progress * 0.42))
-                    .add(sway, 0.04 + progress * 0.32, -sway * 0.6);
-            float size = 0.085f + progress * 0.19f;
-            int alpha = (int) (112 * (1.0f - progress) * (1.0f - progress));
-            drawSmokePuff(buffer, matrix, center, camera, size, 25 + i * 3, 22 + i * 2, 20, alpha);
         }
     }
 

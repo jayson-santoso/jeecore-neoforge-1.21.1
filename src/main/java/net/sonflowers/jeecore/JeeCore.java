@@ -30,9 +30,9 @@ public class JeeCore {
     public JeeCore(IEventBus modEventBus, ModContainer modContainer) {
         net.sonflowers.jeecore.core.registry.ModItems.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModBlocks.BLOCKS.register(modEventBus);
-        net.sonflowers.jeecore.core.registry.ModParticles.PARTICLES.register(modEventBus);
-        net.sonflowers.jeecore.core.registry.ModMenus.MENUS.register(modEventBus);
+        net.sonflowers.jeecore.core.registry.ModSounds.SOUNDS.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModEntities.ENTITIES.register(modEventBus);
+        net.sonflowers.jeecore.gene.dryad.DryadFruitParticles.TYPES.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModMobEffects.EFFECTS.register(modEventBus);
         NetworkHandler.register(modEventBus);
         net.sonflowers.jeecore.core.gene.GeneDataAttachment.ATTACHMENT_TYPES.register(modEventBus);
@@ -58,6 +58,13 @@ public class JeeCore {
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(context -> fillInfernalRage(EntityArgument.getPlayer(context, "target"))))
                                 .executes(context -> fillInfernalRage(context.getSource().getPlayerOrException()))))
+                .then(Commands.literal("cooldown")
+                        .then(Commands.literal("clear")
+                                .executes(context -> clearCooldowns(context.getSource(),
+                                        context.getSource().getPlayerOrException()))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> clearCooldowns(context.getSource(),
+                                                EntityArgument.getPlayer(context, "target"))))))
                 .then(Commands.literal("spore")
                         .then(Commands.literal("spawn")
                                 .executes(context -> {
@@ -83,6 +90,12 @@ public class JeeCore {
         if (data.getGene() != Gene.INFERNAL) return 0;
         data.setRageBar(data.getMaxRageBar());
         InfernalRageManager.syncRageBar(player, data);
+        return 1;
+    }
+
+    private int clearCooldowns(CommandSourceStack source, ServerPlayer player) {
+        net.sonflowers.jeecore.core.ability.AbilityHandler.clearCooldowns(player);
+        source.sendSuccess(() -> Component.literal("Cleared cooldowns for " + player.getGameProfile().getName() + "."), true);
         return 1;
     }
 }

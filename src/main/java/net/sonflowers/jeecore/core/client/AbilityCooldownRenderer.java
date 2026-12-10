@@ -48,7 +48,8 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
             );
         }
 
-        int totalWidth = SIZE * 2 + GAP;
+        int slots = gene == Gene.TERRAGOLEM ? 3 : 2;
+        int totalWidth = SIZE * slots + GAP * (slots - 1);
         int x = mc.getWindow().getGuiScaledWidth() / 4 - totalWidth / 2;
         int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_MARGIN - SIZE;
         double gameTime = mc.level.getGameTime() + deltaTracker.getGameTimeDeltaPartialTick(false);
@@ -56,20 +57,16 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         boolean isRaging = gene == Gene.INFERNAL && InfernalRageManager.isRaging(mc.player);
 
         if (gene == Gene.INFERNAL) {
-            renderIgnitionCharge(graphics, mc, deltaTracker, x, y, isRaging);
+            renderIgnitionCharge(graphics, mc, x, y, gameTime, isRaging);
             renderRageBar(graphics, mc, deltaTracker, x + SIZE + GAP, y, gameTime, isRaging);
+        } else if (gene == Gene.TERRAGOLEM) {
+            renderTerragolemCooldowns(graphics, mc, x, y, gameTime);
         } else {
-            // During terragolem ready-up, the post-release aftermath, and the overheat debuff lock
-            // the primary box is shown grayscale (disabled) without a countdown.
-            boolean readyUp = gene == Gene.TERRAGOLEM
-                    && (TerragolemReadyUpRenderer.isReadyUp(mc.player.getUUID())
-                        || TerragolemReadyUpRenderer.isAftermathActive()
-                        || mc.player.getData(GeneDataAttachment.PLAYER_GENE_DATA).isOverheatPrimaryLocked());
             if (gene.getPrimaryCooldown() > 0) {
                 if (gene == Gene.DRYAD) {
                     renderIconCooldown(graphics, mc, x, y, gameTime, DRYAD_PRIMARY_ICON, ClientHudState.getPrimaryCooldown());
                 } else {
-                    renderCooldown(graphics, mc, x, y, "P", ClientHudState.getPrimaryCooldown(), gameTime, getPrimaryReadyColor(gene), gene, readyUp);
+                    renderCooldown(graphics, mc, x, y, "P", ClientHudState.getPrimaryCooldown(), gameTime, getPrimaryReadyColor(gene), gene, false);
                 }
             }
             if (gene.getSecondaryCooldown() > 0) {
@@ -82,6 +79,63 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
                 }
             }
         }
+    }
+
+    private static void renderTerragolemCooldowns(GuiGraphics graphics, Minecraft mc, int x, int y, double gameTime) {
+        var id = mc.player.getUUID();
+        boolean overheated = mc.player.getData(GeneDataAttachment.PLAYER_GENE_DATA).isOverheatPrimaryLocked();
+        boolean usingBeam = TerragolemReadyUpRenderer.isReadyUp(id) || TerragolemReadyUpRenderer.isHeld(id);
+        boolean recovering = TerragolemReadyUpRenderer.isAftermathActive() || TerragolemReadyUpRenderer.isBigStunActive();
+        boolean beamBlocked = usingBeam || recovering || overheated || ClientHudState.getTerraArmorPhase() != 0;
+        var primary = ClientHudState.getPrimaryCooldown();
+        var secondary = ClientHudState.getSecondaryCooldown();
+        renderCooldown(graphics, mc, x, y, "P", primary, gameTime, 0xFFCD853F, Gene.TERRAGOLEM,
+                beamBlocked && primary.ready(gameTime));
+        renderCooldown(graphics, mc, x + SIZE + GAP, y, "S", secondary, gameTime, 0xFFE88B4A, Gene.TERRAGOLEM,
+                beamBlocked && secondary.ready(gameTime));
+        renderTerraArmorCooldown(graphics, mc, x + 2 * (SIZE + GAP), y, gameTime, usingBeam || recovering || overheated);
+    }
+
+    private static void renderTerraArmorCooldown(GuiGraphics graphics, Minecraft mc, int x, int y,
+                                                double gameTime, boolean blocked) {
+        int phase = ClientHudState.getTerraArmorPhase();
+        if (phase == 0) {
+            var cooldown = ClientHudState.getAlternativeCooldown();
+            renderCooldown(graphics, mc, x, y, "T", cooldown, gameTime,
+                    0xFFCD853F, Gene.TERRAGOLEM, blocked && cooldown.ready(gameTime));
+            return;
+        }
+
+        drawArmorFrame(graphics, x, y, 0xFF402A18);
+        if (phase == 1) {
+            graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, 0xFFFFB84A);
+            graphics.fill(x + 3, y + 3, x + SIZE - 3, y + SIZE - 3, 0xFFFFD778);
+            drawArmorLabel(graphics, mc, x, y, 0xFF5A3218);
+            return;
+        }
+
+        // During the zero-heat grace period, the bright armor overlay drains away over five seconds.
+        drawArmorFrame(graphics, x, y, 0xFF35302A);
+        drawArmorLabel(graphics, mc, x, y, 0xFFD9D0C2);
+        int height = Math.round((SIZE - 4) * ClientHudState.getTerraArmorGraceProgress(gameTime));
+        if (height > 0) {
+            graphics.enableScissor(x + 2, y + SIZE - 2 - height, x + SIZE - 2, y + SIZE - 2);
+            graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, 0xFFFFB84A);
+            drawArmorLabel(graphics, mc, x, y, 0xFF5A3218);
+            graphics.disableScissor();
+        }
+    }
+
+    private static void drawArmorFrame(GuiGraphics graphics, int x, int y, int interior) {
+        graphics.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, 0xAA000000);
+        graphics.fill(x, y, x + SIZE, y + SIZE, 0xFFFFFFFF);
+        graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, 0xFF37291E);
+        graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, interior);
+    }
+
+    private static void drawArmorLabel(GuiGraphics graphics, Minecraft mc, int x, int y, int color) {
+        graphics.drawString(mc.font, "T", x + (SIZE - mc.font.width("T")) / 2,
+                y + (SIZE - mc.font.lineHeight) / 2, color, false);
     }
 
     private static void renderIconCooldown(GuiGraphics graphics, Minecraft mc, int x, int y, double gameTime,
@@ -274,44 +328,20 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    private static void renderIgnitionCharge(GuiGraphics graphics, Minecraft mc, DeltaTracker deltaTracker, int x, int y, boolean isRaging) {
+    private static void renderIgnitionCharge(GuiGraphics graphics, Minecraft mc, int x, int y,
+                                             double gameTime, boolean isRaging) {
         PlayerGeneData data = mc.player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
-        boolean enabled = data.isIgnitionChargeEnabled();
-        boolean cooldown = data.getIgnitionCooldownTicks() > 0;
-        boolean ready = data.getIgnitionCharge() >= data.getMaxIgnitionCharge();
-        float progress = data.getMaxIgnitionCharge() > 0
-                ? data.getIgnitionCharge() / (float) data.getMaxIgnitionCharge()
-                : 0.0f;
-        progress = Math.max(0.0f, Math.min(1.0f, progress));
+        boolean blocked = isRaging || data.isSmokeFormActive();
+        boolean armed = data.getIgnitionCharge() >= data.getMaxIgnitionCharge();
+        double tickStart = mc.level.getGameTime();
+        var cooldown = new ClientHudState.CooldownState(data.getIgnitionCooldownTicks(),
+                data.getIgnitionCooldownDuration(), tickStart);
+        renderCooldown(graphics, mc, x, y, "", cooldown, gameTime,
+                armed ? 0xFFFF4A1C : 0xFFFFAD45, Gene.INFERNAL, blocked);
 
-        int fillHeight = Math.round((SIZE - 4) * progress);
-        int fillTop = y + SIZE - 2 - fillHeight;
-
-        // Grey out when raging (can't use ignition charge during rage).
-        int border = isRaging ? 0xFF777777 : (enabled && !cooldown ? 0xFFFF9A2F : 0xFF777777);
-        int back = isRaging ? 0xFF222222 : (enabled ? 0xFF2E2722 : 0xFF222222);
-        int well = isRaging ? 0xFF555555 : (cooldown || !enabled ? 0xFF555555 : 0xFF3D342E);
-        int fill = isRaging ? 0xFF8A8A8A : (ready ? 0xFFFF4A1C : 0xFF8A8A8A);
-
-        graphics.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, 0xAA000000);
-        graphics.fill(x, y, x + SIZE, y + SIZE, border);
-        graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, back);
-        graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, well);
-        if (fillHeight > 0) {
-            graphics.fill(x + 2, fillTop, x + SIZE - 2, y + SIZE - 2, fill);
-        }
-
-        String stateText = enabled ? "ON" : "OFF";
-        int stateColor = enabled ? 0xFF90EE90 : 0xFFFF6666;
-        int stateX = x + (SIZE - mc.font.width(stateText)) / 2;
-        int stateY = y - 11;
-        graphics.drawString(mc.font, stateText, stateX + 1, stateY, stateColor, true);
-        graphics.drawString(mc.font, stateText, stateX, stateY, stateColor, true);
-
-        if (data.isIgnitionQuickTimeActive() && ready) {
+        if (!blocked && data.isIgnitionQuickTimeActive() && armed) {
             int centerX = mc.getWindow().getGuiScaledWidth() / 2;
             int centerY = mc.getWindow().getGuiScaledHeight() / 2;
-            double gameTime = mc.level.getGameTime() + deltaTracker.getGameTimeDeltaPartialTick(true);
             renderQuickTimeBar(graphics, data, gameTime, centerX - 50, centerY + 13);
         } else {
             ignitionQuickTimeZoneStart = -1;

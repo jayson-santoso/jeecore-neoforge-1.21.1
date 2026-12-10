@@ -1,12 +1,16 @@
 package net.sonflowers.jeecore.core.network;
 
-import net.sonflowers.jeecore.gene.dryad.network.DryadElixirTrailPayload;
+import net.sonflowers.jeecore.gene.dryad.network.DryadThrowPayload;
+import net.sonflowers.jeecore.gene.dryad.network.DryadFruitBouncePayload;
+
 import net.sonflowers.jeecore.gene.dryad.network.HealPayload;
 import net.sonflowers.jeecore.gene.dryad.network.RootSnareVfxPayload;
 import net.sonflowers.jeecore.gene.infernal.network.AerialChargeImpactPayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeStatePayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeVfxPayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeVisualStatePayload;
+import net.sonflowers.jeecore.gene.infernal.network.IgnitionFlickPayload;
+import net.sonflowers.jeecore.gene.infernal.network.IgnitionFireballVfxPayload;
 import net.sonflowers.jeecore.gene.infernal.network.InfernalAerialChargePayload;
 import net.sonflowers.jeecore.gene.infernal.network.InfernalPassiveVisualPayload;
 import net.sonflowers.jeecore.gene.infernal.network.MoltenGroundVfxPayload;
@@ -22,11 +26,18 @@ import net.sonflowers.jeecore.gene.nimbus.network.DashEffectPayload;
 import net.sonflowers.jeecore.gene.nimbus.network.WindPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemBeamBurstPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemBigStunPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemImpactShakePayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerraArmorShockwavePayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemFlareHoldPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemOverheatDebuffPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerraArmorLowHeatPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerraArmorAbsorbPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemOverheatPayload;
-import net.sonflowers.jeecore.gene.terragolem.network.TerragolemReadyUpClickPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemAbilityInputPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemCarryInputPayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemCarryStatePayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemReadyUpStatePayload;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemRepairHudPayload;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -43,7 +54,25 @@ public class NetworkHandler {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("20");
+        registrar.playToServer(TerragolemCarryInputPayload.TYPE,
+                TerragolemCarryInputPayload.STREAM_CODEC, TerragolemCarryInputPayload::handle);
+        registrar.playToClient(TerragolemCarryStatePayload.TYPE,
+                TerragolemCarryStatePayload.STREAM_CODEC, TerragolemCarryStatePayload::handle);
+        registrar.playToClient(net.sonflowers.jeecore.gene.terragolem.network.TerraArmorStatePayload.TYPE,
+                net.sonflowers.jeecore.gene.terragolem.network.TerraArmorStatePayload.STREAM_CODEC,
+                net.sonflowers.jeecore.gene.terragolem.network.TerraArmorStatePayload::handle);
+        registrar.playToClient(net.sonflowers.jeecore.gene.terragolem.network.TerraArmorHudPayload.TYPE,
+                net.sonflowers.jeecore.gene.terragolem.network.TerraArmorHudPayload.STREAM_CODEC,
+                net.sonflowers.jeecore.gene.terragolem.network.TerraArmorHudPayload::handle);
+        registrar.playToClient(TerraArmorLowHeatPayload.TYPE,
+                TerraArmorLowHeatPayload.STREAM_CODEC, TerraArmorLowHeatPayload::handle);
+        registrar.playToClient(TerraArmorAbsorbPayload.TYPE,
+                TerraArmorAbsorbPayload.STREAM_CODEC, TerraArmorAbsorbPayload::handle);
+        registrar.playToClient(TerragolemImpactShakePayload.TYPE,
+                TerragolemImpactShakePayload.STREAM_CODEC, TerragolemImpactShakePayload::handle);
+        registrar.playToClient(TerraArmorShockwavePayload.TYPE,
+                TerraArmorShockwavePayload.STREAM_CODEC, TerraArmorShockwavePayload::handle);
         registrar.playToClient(net.sonflowers.jeecore.gene.nimbus.network.WindrunnerVisualPayload.TYPE,
                 net.sonflowers.jeecore.gene.nimbus.network.WindrunnerVisualPayload.STREAM_CODEC,
                 net.sonflowers.jeecore.gene.nimbus.network.WindrunnerVisualPayload::handle);
@@ -75,10 +104,6 @@ public class NetworkHandler {
                 net.sonflowers.jeecore.gene.terragolem.network.TerragolemResetPayload.TYPE,
                 net.sonflowers.jeecore.gene.terragolem.network.TerragolemResetPayload.STREAM_CODEC,
                 net.sonflowers.jeecore.gene.terragolem.network.TerragolemResetPayload::handle);
-        registrar.playToServer(
-                net.sonflowers.jeecore.gene.terragolem.network.OpenTerragolemRepairMenuPayload.TYPE,
-                net.sonflowers.jeecore.gene.terragolem.network.OpenTerragolemRepairMenuPayload.STREAM_CODEC,
-                net.sonflowers.jeecore.gene.terragolem.network.OpenTerragolemRepairMenuPayload::handle);
 
         registrar.playToClient(
                 BeamPayload.TYPE,
@@ -163,6 +188,8 @@ public class NetworkHandler {
                 UseAbilityPayload.STREAM_CODEC,
                 UseAbilityPayload::handle
         );
+        registrar.playToClient(DryadFruitBouncePayload.TYPE, DryadFruitBouncePayload.STREAM_CODEC, DryadFruitBouncePayload::handle);
+        registrar.playBidirectional(DryadThrowPayload.TYPE, DryadThrowPayload.STREAM_CODEC, DryadThrowPayload::handle);
 
         registrar.playToClient(
                 DashEffectPayload.TYPE,
@@ -193,6 +220,9 @@ public class NetworkHandler {
                 IgnitionChargeStatePayload.STREAM_CODEC,
                 IgnitionChargeStatePayload::handle
         );
+        registrar.playToClient(IgnitionFlickPayload.TYPE, IgnitionFlickPayload.STREAM_CODEC, IgnitionFlickPayload::handle);
+        registrar.playToClient(IgnitionFireballVfxPayload.TYPE, IgnitionFireballVfxPayload.STREAM_CODEC,
+                IgnitionFireballVfxPayload::handle);
 
         registrar.playToClient(
                 SwingHandPayload.TYPE,
@@ -237,12 +267,6 @@ public class NetworkHandler {
         );
 
         registrar.playToClient(
-                DryadElixirTrailPayload.TYPE,
-                DryadElixirTrailPayload.STREAM_CODEC,
-                DryadElixirTrailPayload::handle
-        );
-
-        registrar.playToClient(
                 RootSnareVfxPayload.TYPE,
                 RootSnareVfxPayload.STREAM_CODEC,
                 RootSnareVfxPayload::handle
@@ -254,10 +278,13 @@ public class NetworkHandler {
                 TerragolemReadyUpStatePayload::handle
         );
 
+        registrar.playToClient(TerragolemRepairHudPayload.TYPE, TerragolemRepairHudPayload.STREAM_CODEC,
+                TerragolemRepairHudPayload::handle);
+
         registrar.playToServer(
-                TerragolemReadyUpClickPayload.TYPE,
-                TerragolemReadyUpClickPayload.STREAM_CODEC,
-                TerragolemReadyUpClickPayload::handle
+                TerragolemAbilityInputPayload.TYPE,
+                TerragolemAbilityInputPayload.STREAM_CODEC,
+                TerragolemAbilityInputPayload::handle
         );
 
         registrar.playToClient(

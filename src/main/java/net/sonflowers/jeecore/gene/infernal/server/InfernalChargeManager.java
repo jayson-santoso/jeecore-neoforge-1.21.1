@@ -1,15 +1,20 @@
 package net.sonflowers.jeecore.gene.infernal.server;
 
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,6 +28,9 @@ import net.sonflowers.jeecore.core.gene.PlayerGeneData;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeStatePayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeVisualStatePayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeVfxPayload;
+import net.sonflowers.jeecore.gene.infernal.network.IgnitionFlickPayload;
+import net.sonflowers.jeecore.gene.infernal.network.IgnitionFireballVfxPayload;
+import net.sonflowers.jeecore.core.registry.ModEntities;
 
 import java.util.Map;
 import java.util.HashMap;
@@ -38,30 +46,50 @@ import java.util.WeakHashMap;
 public class InfernalChargeManager {
     private static final int MAX_CHARGE = 100;
     private static final int MAX_TIMER = 100;
-    private static final int HIT_COOLDOWN_TICKS = 20;
-    private static final int QUICK_TIME_CHANCE = 100;
+    private static final int SPARK_COOLDOWN_TICKS = 20;
+    private static final int IGNITED_COOLDOWN_TICKS = 60;
     private static final int QUICK_TIME_ZONE_WIDTH = 18;
     private static final int QUICK_TIME_POINTER_SPEED = 5;
     private static final int LANDING_EXPLOSION_DELAY_TICKS = 6;
     private static final int LANDING_EXPLOSION_TIMEOUT_TICKS = 120;
+    // The vanilla terrain particle provider skips air. The explosion packet still carries sound and knockback.
+    private static final BlockParticleOption NO_BLAST_PARTICLE =
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AIR.defaultBlockState());
     // Server-thread state scoped to a level and entity UUID, never a reused numeric ID.
     private static final Map<ServerLevel, Map<UUID, LandingExplosion>> LANDING_EXPLOSIONS = new WeakHashMap<>();
 
-    private record LandingExplosion(long earliestDetonationTick, long timeoutTick) {
+    private record LandingExplosion(long earliestDetonationTick, long timeoutTick, int attackerId) {
     }
 
-    public static void toggle(Player player) {
-        if (GeneHelper.getPlayerGene(player) != Gene.INFERNAL) return;
+    public static void flick(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !(player.level() instanceof ServerLevel level)
+                || !player.isAlive() || player.isSpectator() || GeneHelper.getPlayerGene(player) != Gene.INFERNAL
+                || !player.getOffhandItem().isEmpty()
+                || InfernalRageManager.isRaging(player) || InfernalSmokeManager.isSmokeFormActive(player)) return;
         PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
-        boolean newState = !data.isIgnitionChargeEnabled();
-        data.setIgnitionChargeEnabled(newState);
-        if (!newState && !isCharged(data)) {
-            resetCharge(data);
+        if (data.getIgnitionCooldownTicks() > 0 || isCharged(data)) return;
+
+        boolean ignited = player.getRandom().nextInt(3) == 0;
+        int cooldown = ignited ? IGNITED_COOLDOWN_TICKS : SPARK_COOLDOWN_TICKS;
+        data.setIgnitionCooldownTicks(cooldown);
+        data.setIgnitionCooldownDuration(cooldown);
+        if (ignited) {
+            data.setIgnitionCharge(MAX_CHARGE);
+            data.setIgnitionTimer(0);
+            maybeStartQuickTime(player, data);
+            syncVisualState(player, data, true);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRECHARGE_USE,
+                    SoundSource.PLAYERS, 0.68f, 1.35f);
         }
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                newState ? SoundEvents.NOTE_BLOCK_BELL.value() : SoundEvents.NOTE_BLOCK_BASS.value(),
-                SoundSource.AMBIENT, 1.0f, 2.0f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FLINTANDSTEEL_USE,
+                SoundSource.PLAYERS, 0.8f, ignited ? 1.18f : 1.52f);
         sync(player, data);
+        var payload = new IgnitionFlickPayload(player.getId(), ignited);
+        if (ignited) {
+            PacketDistributor.sendToPlayer(serverPlayer, payload);
+        } else {
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, payload);
+        }
     }
 
     public static void tick(Player player) {
@@ -74,18 +102,7 @@ public class InfernalChargeManager {
             changed = true;
         }
 
-        // Cannot charge during rage mode.
-        if (InfernalRageManager.isRaging(player)) {
-            if (data.getIgnitionCharge() > 0 || data.getIgnitionTimer() > 0 || data.isIgnitionQuickTimeActive()) {
-                resetCharge(data);
-                syncVisualState(player, data, false);
-                changed = true;
-            }
-            if (changed) sync(player, data);
-            return;
-        }
-
-        if (!data.isIgnitionChargeEnabled() && !isCharged(data) || InfernalSmokeManager.isSmokeFormActive(player)) {
+        if (InfernalRageManager.isRaging(player) || InfernalSmokeManager.isSmokeFormActive(player)) {
             if (data.getIgnitionCharge() > 0 || data.getIgnitionTimer() > 0 || data.isIgnitionQuickTimeActive()) {
                 resetCharge(data);
                 syncVisualState(player, data, false);
@@ -105,21 +122,9 @@ public class InfernalChargeManager {
                 punishTimeout(player, data);
                 changed = false;
             }
-        } else if (canCharge(player, data)) {
-            data.addIgnitionCharge(isMoving(player) ? 3 : 4);
-            InfernalPassiveHandler.drainAbilityHunger(player, 0.015f);
-            changed = true;
-            if (data.getIgnitionCharge() >= MAX_CHARGE) {
-                data.setIgnitionCharge(MAX_CHARGE);
-                data.setIgnitionTimer(0);
-                maybeStartQuickTime(player, data);
-                player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
-            } else if (player.level().getGameTime() % 5 == 0) {
-                playChargingEffects(player);
-            }
         } else if (data.getIgnitionCharge() > 0) {
-            data.addIgnitionCharge(-6);
+            // Legacy saves can still contain a partial charge from sneak charging.
+            resetCharge(data);
             changed = true;
         }
 
@@ -131,6 +136,36 @@ public class InfernalChargeManager {
         return GeneHelper.getPlayerGene(player) == Gene.INFERNAL && isCharged(data);
     }
 
+    public static void throwFireball(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level) || !player.isAlive() || player.isSpectator() || player.isUsingItem()
+                || !player.getOffhandItem().isEmpty() || !isReady(player) || InfernalRageManager.isRaging(player)
+                || InfernalSmokeManager.isSmokeFormActive(player)) return;
+
+        Vec3 direction = player.getLookAngle();
+        Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+        double hand = player.getMainArm() == HumanoidArm.RIGHT ? -1 : 1;
+        Vec3 eye = player.getEyePosition();
+        Vec3 offhand = new Vec3(-forward.z, 0, forward.x).scale(hand * 0.30 * player.getScale());
+        Vec3 muzzle = eye.add(direction.scale(0.56)).add(offhand).add(0, -0.42 * player.getScale(), 0);
+        var wall = level.clip(new ClipContext(eye, muzzle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (wall.getType() == HitResult.Type.BLOCK) muzzle = eye.lerp(wall.getLocation(), 0.93);
+
+        var fireball = ModEntities.IGNITION_FIREBALL.get().create(level);
+        if (fireball == null) return;
+        fireball.setOwner(player);
+        fireball.setPos(muzzle.x, muzzle.y - fireball.getBbHeight() * 0.5, muzzle.z);
+        fireball.shoot(direction.x, direction.y + 0.12, direction.z, 0.86f, 0);
+        if (!level.addFreshEntity(fireball)) return;
+
+        PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
+        resetCharge(data);
+        sync(player, data);
+        syncVisualState(player, data, false);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_SHOOT,
+                SoundSource.PLAYERS, 0.68f, 1.38f);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, IgnitionFireballVfxPayload.launch(player.getId()));
+    }
+
     public static void applyChargedHit(Player attacker, LivingEntity target) {
         if (!(attacker.level() instanceof ServerLevel)) return;
         PlayerGeneData data = attacker.getData(GeneDataAttachment.PLAYER_GENE_DATA);
@@ -138,7 +173,6 @@ public class InfernalChargeManager {
         boolean quickTimeHit = isQuickTimeSuccess(data);
 
         resetCharge(data);
-        data.setIgnitionCooldownTicks(HIT_COOLDOWN_TICKS);
         sync(attacker, data);
         syncVisualState(attacker, data, false);
 
@@ -147,12 +181,11 @@ public class InfernalChargeManager {
             InfernalRageManager.onSuccessfulIgnitionCharge(attacker);
         }
 
-        target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 80));
-        Vec3 knockback = target.position().subtract(attacker.position());
-        if (knockback.lengthSqr() < 0.001) {
-            knockback = attacker.getLookAngle();
+        if (!quickTimeHit) {
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 80));
         }
-        knockback = knockback.normalize().scale(quickTimeHit ? 6.4 : 1.45).add(0.0, quickTimeHit ? 1.05 : 0.32, 0.0);
+        Vec3 knockback = attacker.getLookAngle().scale(quickTimeHit ? 4.2 : 1.45)
+                .add(0.0, quickTimeHit ? 0.70 : 0.32, 0.0);
         target.setDeltaMovement(target.getDeltaMovement().add(knockback));
         target.hurtMarked = true;
 
@@ -166,33 +199,18 @@ public class InfernalChargeManager {
             LANDING_EXPLOSIONS.computeIfAbsent((ServerLevel) attacker.level(), level -> new HashMap<>())
                     .put(target.getUUID(), new LandingExplosion(
                     gameTime + LANDING_EXPLOSION_DELAY_TICKS,
-                    gameTime + LANDING_EXPLOSION_TIMEOUT_TICKS
+                    gameTime + LANDING_EXPLOSION_TIMEOUT_TICKS,
+                    attacker.getId()
             ));
         }
 
         if (attacker.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0, target.getZ(),
-                    quickTimeHit ? 5 : 1, 0.0, 0.0, 0.0, 0.0);
             serverLevel.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY() + 0.5, target.getZ(),
                     quickTimeHit ? 56 : 20, 0.7, 1.0, 0.7, 0.32);
-            serverLevel.sendParticles(ParticleTypes.LAVA, target.getX(), target.getY() + 0.5, target.getZ(),
-                    quickTimeHit ? 18 : 0, 0.5, 0.6, 0.5, 0.8);
-            serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, target.getX(), target.getY() + 0.6, target.getZ(),
-                    quickTimeHit ? 22 : 0, 0.7, 0.8, 0.7, 0.08);
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 0.5, target.getZ(),
-                    quickTimeHit ? 5 : 2, 0.18, 0.18, 0.18, 0.0);
-            if (quickTimeHit) {
-                IgnitionChargeVfxPayload payload = new IgnitionChargeVfxPayload(
-                        target.getId(),
-                        target.position().add(0, target.getBbHeight() * 0.5, 0),
-                        false,
-                        false
-                );
-                PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, payload);
-                if (attacker instanceof ServerPlayer sp) {
-                    PacketDistributor.sendToPlayer(sp, payload);
-                }
-            }
+            IgnitionChargeVfxPayload payload = new IgnitionChargeVfxPayload(
+                    target.getId(), target.position().add(0, target.getBbHeight() * 0.5, 0),
+                    false, false, attacker.getId(), null, !quickTimeHit);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, payload);
         }
         if (quickTimeHit) {
             attacker.level().playSound(null, target.getX(), target.getY(), target.getZ(),
@@ -215,17 +233,6 @@ public class InfernalChargeManager {
 
     public static void sync(Player player) {
         sync(player, player.getData(GeneDataAttachment.PLAYER_GENE_DATA));
-    }
-
-    private static boolean canCharge(Player player, PlayerGeneData data) {
-        return data.getIgnitionCooldownTicks() <= 0
-                && player.isShiftKeyDown()
-                && player.onGround();
-    }
-
-    private static boolean isMoving(Player player) {
-        Vec3 movement = player.getDeltaMovement();
-        return movement.x * movement.x + movement.z * movement.z > 0.003;
     }
 
     private static boolean isCharged(PlayerGeneData data) {
@@ -269,17 +276,6 @@ public class InfernalChargeManager {
         return pointer >= start && pointer <= end;
     }
 
-    private static void playChargingEffects(Player player) {
-        if (player.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.1, player.getZ(),
-                    4, 0.4, 0.0, 0.4, 0.8);
-            serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 0.1, player.getZ(),
-                    4, 0.2, 0.0, 0.2, 0.02);
-        }
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.PLAYERS, 0.65f, 2.0f);
-    }
-
     private static void tickArmedEffects(Player player, PlayerGeneData data) {
         int remaining = Math.max(0, MAX_TIMER - data.getIgnitionTimer());
         int interval = Math.max(2, 10 - data.getIgnitionTimer() / 12);
@@ -287,14 +283,6 @@ public class InfernalChargeManager {
             float pitch = 1.1f + (data.getIgnitionTimer() / (float) MAX_TIMER) * 1.2f;
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.UI_BUTTON_CLICK, SoundSource.PLAYERS, 1.0f, pitch);
-        }
-
-        // Add campfire smoke particles during ticking state.
-        if (player.level().getGameTime() % 4 == 0) {
-            if (player.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 0.1, player.getZ(),
-                        3, 0.3, 0.0, 0.3, 0.03);
-            }
         }
     }
 
@@ -319,7 +307,8 @@ public class InfernalChargeManager {
                     player.getId(),
                     player.position().add(0, player.getBbHeight() * 0.5, 0),
                     true,
-                    true
+                    true,
+                    player.getId()
             ));
         }
         sync(player, data);
@@ -358,27 +347,35 @@ public class InfernalChargeManager {
                     || hasHitLivingEntity(serverLevel, target)
                     || gameTime >= landingExplosion.timeoutTick()) {
                 if (pending.remove(entry.getKey(), landingExplosion)) {
-                    triggerDetonation(serverLevel, target);
+                    triggerDetonation(serverLevel, target, landingExplosion.attackerId());
                 }
             }
         }
         if (pending.isEmpty()) LANDING_EXPLOSIONS.remove(serverLevel);
     }
 
-    private static void triggerDetonation(ServerLevel serverLevel, LivingEntity target) {
+    private static void triggerDetonation(ServerLevel serverLevel, LivingEntity target, int attackerId) {
         Vec3 pos = target.position().add(0, target.getBbHeight() * 0.5, 0);
         serverLevel.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z,
                 32, 0.8, 0.8, 0.8, 0.25);
-        serverLevel.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y, pos.z,
-                4, 0.35, 0.25, 0.35, 0.0);
         IgnitionChargeVfxPayload payload = new IgnitionChargeVfxPayload(
                 target.getId(),
                 pos,
                 true,
-                false
+                false,
+                attackerId
         );
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, payload);
-        serverLevel.explode(null, pos.x, pos.y, pos.z, 2.8f, true, Level.ExplosionInteraction.TNT);
+        explodeWithoutBlastParticles(serverLevel, pos, 2.8f, true, Level.ExplosionInteraction.TNT);
+        if (target.isAlive()) {
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 80));
+        }
+    }
+
+    public static void explodeWithoutBlastParticles(ServerLevel level, Vec3 pos, float radius, boolean fire,
+                                                    Level.ExplosionInteraction interaction) {
+        level.explode(null, null, null, pos.x, pos.y, pos.z, radius, fire, interaction,
+                NO_BLAST_PARTICLE, NO_BLAST_PARTICLE, SoundEvents.GENERIC_EXPLODE);
     }
 
     private static boolean hasHitLivingEntity(ServerLevel serverLevel, LivingEntity target) {
@@ -393,6 +390,7 @@ public class InfernalChargeManager {
                     data.getIgnitionCharge(),
                     data.getIgnitionTimer(),
                     data.getIgnitionCooldownTicks(),
+                    data.getIgnitionCooldownDuration(),
                     data.isIgnitionQuickTimeActive(),
                     data.getIgnitionQuickTimeZoneStart(),
                     data.getIgnitionQuickTimeZoneWidth()

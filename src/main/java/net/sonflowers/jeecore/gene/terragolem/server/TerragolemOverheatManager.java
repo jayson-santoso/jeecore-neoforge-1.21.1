@@ -2,14 +2,20 @@ package net.sonflowers.jeecore.gene.terragolem.server;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.core.gene.GeneDataAttachment;
 import net.sonflowers.jeecore.core.gene.PlayerGeneData;
 import net.sonflowers.jeecore.core.registry.ModMobEffects;
+import net.sonflowers.jeecore.gene.terragolem.network.TerraArmorAbsorbPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemOverheatDebuffPayload;
 import net.sonflowers.jeecore.gene.terragolem.network.TerragolemOverheatPayload;
 
@@ -54,6 +60,7 @@ public class TerragolemOverheatManager {
 
     public static void reduceHeat(Player player, float amount) {
         if (player.level().isClientSide || !Float.isFinite(amount) || amount <= 0.0F) return;
+        if (TerraArmorManager.isActive(player)) return;
         float previous = getHeat(player.getUUID());
         setHeat(player, previous - amount);
         if (getHeat(player.getUUID()) != previous) sync(player);
@@ -65,6 +72,7 @@ public class TerragolemOverheatManager {
 
     // Left-button release burst heat by segment tier: 1-2 -> 60, 3-4 -> 120, 5-6 -> 160.
     public static void addBurstHeat(Player player, int segments) {
+        if (!TerraArmorManager.canGainHeat(player)) return;
         int amount = segments <= 0 ? 0 : segments <= 2 ? 60 : segments <= 4 ? 120 : 160;
         if (amount <= 0) return;
         LAST_ACTIVITY.put(player.getUUID(), player.level().getGameTime());
@@ -95,6 +103,11 @@ public class TerragolemOverheatManager {
                             : Component.empty(), true);
                 }
             }
+        }
+
+        if (TerraArmorManager.isActive(player)) {
+            LAST_ACTIVITY.put(uuid, now);
+            return;
         }
 
         boolean forceSync = false;
@@ -137,6 +150,45 @@ public class TerragolemOverheatManager {
         OVERHEAT_MESSAGE_VISIBLE.remove(player.getUUID());
         PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
         data.setOverheatBar(0);
+        data.setOverheatPrimaryLocked(false);
+        sync(player);
+    }
+
+    static void drainForTerraArmor(ServerPlayer player) {
+        setHeat(player, 0);
+        sync(player);
+    }
+
+    static void playAbsorptionFeedback(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new TerraArmorAbsorbPayload());
+        var level = player.serverLevel();
+        var pos = player.blockPosition();
+        level.playSound(null, pos, SoundEvents.MUD_BRICKS_BREAK, SoundSource.BLOCKS, 1.35f, 0.9f);
+        level.playSound(null, pos, SoundEvents.SHIELD_BLOCK, SoundSource.BLOCKS, 0.35f, 1.35f);
+        level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 0.65f);
+
+        var mudBricks = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MUD_BRICKS.defaultBlockState());
+        var random = player.getRandom();
+        double radius = player.getBbWidth() * 0.5 + 0.12;
+        double startAngle = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 12; i++) {
+            double angle = startAngle + i * (Math.PI * 2 / 12);
+            double x = Math.cos(angle);
+            double z = Math.sin(angle);
+            double y = player.getY() + player.getBbHeight() * (0.18 + random.nextDouble() * 0.68);
+            level.sendParticles(mudBricks, player.getX() + x * radius, y, player.getZ() + z * radius,
+                    0, x * 0.12, 0.15, z * 0.12, 1);
+        }
+    }
+
+    public static void markActivity(Player player) { LAST_ACTIVITY.put(player.getUUID(), player.level().getGameTime()); }
+
+    public static void restoreHeat(Player player) {
+        PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
+        float heat = data.getOverheatBar();
+        if (heat > 0) HEAT.put(player.getUUID(), heat); else HEAT.remove(player.getUUID());
+        if (data.isOverheatPrimaryLocked()) OVERHEAT_LOCKED.put(player.getUUID(), true);
+        if (heat >= MAX_OVERHEAT) OVERHEATED.put(player.getUUID(), true);
         sync(player);
     }
 
@@ -159,6 +211,7 @@ public class TerragolemOverheatManager {
         if (clamped <= 0.0f) {
             player.removeEffect(ModMobEffects.OVERHEATED);
             OVERHEAT_LOCKED.remove(uuid);
+            player.getData(GeneDataAttachment.PLAYER_GENE_DATA).setOverheatPrimaryLocked(false);
             OVERHEATED.remove(uuid);
             if (previous > 0.0f) {
                 PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
@@ -173,6 +226,7 @@ public class TerragolemOverheatManager {
         boolean overheated = clamped >= MAX_OVERHEAT;
         if (overheated && !wasOverheated) {
             OVERHEATED.put(uuid, true);
+            player.getData(GeneDataAttachment.PLAYER_GENE_DATA).setOverheatPrimaryLocked(true);
             // Max heat automatically stops the held beam, then applies the debuff.
             TerragolemReadyUpManager.forceReleaseHold(player);
             applyOverheatDebuff(player);

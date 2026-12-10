@@ -9,7 +9,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.sonflowers.jeecore.gene.nimbus.server.CloudManager;
+import net.sonflowers.jeecore.core.client.LowerRimParticleMask;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -68,6 +70,7 @@ public class CloudRenderer {
     public static void clearWindrunnerBursts() { PROMOTION_PUFFS.clear(); burstLevel = null; }
 
     private static class CloudParticle {
+        final UUID owner;
         double x, y, z, vx, vy, vz;
         double[] trailX, trailY, trailZ;
         int age, maxAge;
@@ -76,7 +79,8 @@ public class CloudRenderer {
         int trailLength;
         boolean isSpark;
 
-        CloudParticle(Vec3 pos, Vec3 motion, boolean isSpark) {
+        CloudParticle(UUID owner, Vec3 pos, Vec3 motion, boolean isSpark) {
+            this.owner = owner;
             this.x = pos.x; this.y = pos.y; this.z = pos.z;
             this.vx = motion.x; this.vy = motion.y; this.vz = motion.z;
             this.isSpark = isSpark;
@@ -124,6 +128,7 @@ public class CloudRenderer {
     }
 
     public static void spawnParticles(Player player) {
+        UUID owner = player.getUUID();
         Vec3 center = player.position().add(0, player.getBbHeight() * 0.5, 0);
         double vX = player.getX() - player.xo;
         double vY = player.getY() - player.yo;
@@ -139,7 +144,7 @@ public class CloudRenderer {
                     -visualVel.x * 0.25 + (RANDOM.nextDouble() - 0.5) * 0.04,
                     0.01 + (RANDOM.nextDouble() * 0.01),
                     -visualVel.z * 0.25 + (RANDOM.nextDouble() - 0.5) * 0.04);
-            CLOUD_PARTICLES.add(new CloudParticle(center.add(offset), motion, false));
+            CLOUD_PARTICLES.add(new CloudParticle(owner, center.add(offset), motion, false));
         }
 
         if (RANDOM.nextInt(2) == 0) {
@@ -152,7 +157,7 @@ public class CloudRenderer {
             Vec3 sparkPos = center.add(dx, dy, dz);
             Vec3 radialMotion = new Vec3(dx, dy, dz).scale(0.15);
             Vec3 finalMotion = radialMotion.add(visualVel.scale(-0.4));
-            CLOUD_PARTICLES.add(new CloudParticle(sparkPos, finalMotion, true));
+            CLOUD_PARTICLES.add(new CloudParticle(owner, sparkPos, finalMotion, true));
         }
 
         if (RANDOM.nextInt(3) == 0) {
@@ -160,13 +165,17 @@ public class CloudRenderer {
                     (RANDOM.nextDouble() - 0.5) * 0.6,
                     (RANDOM.nextDouble() - 0.5) * 0.4,
                     (RANDOM.nextDouble() - 0.5) * 0.6);
-            CORE_PARTICLES.add(new CoreParticle(corePos, player.getUUID()));
+            CORE_PARTICLES.add(new CoreParticle(corePos, owner));
         }
     }
 
-    public static void render(PoseStack poseStack, Vec3 camera, float partialTick) {
-        Player localPlayer = Minecraft.getInstance().player;
-        if (localPlayer == null || localPlayer.level() == null) return;
+    public static void render(PoseStack poseStack, Vec3 camera, float partialTick, Matrix4fc projection) {
+        Minecraft mc = Minecraft.getInstance();
+        Player localPlayer = mc.player;
+        if (localPlayer == null || mc.level == null) return;
+        UUID localDash = mc.getCameraEntity() == localPlayer && mc.options.getCameraType().isFirstPerson()
+                && CloudManager.isClouded(localPlayer.getUUID()) ? localPlayer.getUUID() : null;
+        var mask = localDash == null ? null : new LowerRimParticleMask(mc.gameRenderer.getMainCamera(), projection);
 
         CLOUD_PARTICLES.removeIf(p -> !p.tick());
         CORE_PARTICLES.removeIf(p -> !p.tick());
@@ -179,17 +188,18 @@ public class CloudRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-        renderCloudParticles(poseStack, camera, false, partialTick);
+        renderCloudParticles(poseStack, camera, false, partialTick, localDash, mask);
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        renderCloudParticles(poseStack, camera, true, partialTick);
-        renderCoreParticles(poseStack, camera);
+        renderCloudParticles(poseStack, camera, true, partialTick, localDash, mask);
+        renderCoreParticles(poseStack, camera, localDash, mask);
 
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(true);
     }
 
-    private static void renderCloudParticles(PoseStack poseStack, Vec3 camera, boolean renderSparks, float partialTick) {
+    private static void renderCloudParticles(PoseStack poseStack, Vec3 camera, boolean renderSparks,
+                                             float partialTick, UUID localDash, LowerRimParticleMask mask) {
         if (!renderSparks) {
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         }
@@ -205,7 +215,8 @@ public class CloudRenderer {
 
         for (CloudParticle p : CLOUD_PARTICLES) {
             if (p.isSpark != renderSparks) continue;
-            if (isFirstPerson && camera.distanceToSqr(p.x, p.y, p.z) < (p.isSpark ? 0.2 : 0.6)) continue;
+            boolean masked = p.owner.equals(localDash);
+            if (!masked && isFirstPerson && camera.distanceToSqr(p.x, p.y, p.z) < (p.isSpark ? 0.2 : 0.6)) continue;
 
             float lifeFactor = 1.0f - ((float) p.age / p.maxAge);
             int r, g, b, alpha;
@@ -220,16 +231,21 @@ public class CloudRenderer {
             }
 
             float size = p.scale * (1.1f + (1.0f - lifeFactor) * 0.4f);
-            if (!p.isSpark) {
-                drawQuad(buffer, matrix, (float)p.x, (float)p.y, (float)p.z, left, up, size * 1.4f, alpha / 3, r, g, b);
+            float outerSize = p.isSpark ? size : size * 1.4f;
+            if (!masked || mask.visible(p.x, p.y, p.z, outerSize, outerSize)) {
+                if (!p.isSpark) {
+                    drawQuad(buffer, matrix, (float)p.x, (float)p.y, (float)p.z, left, up, size * 1.4f, alpha / 3, r, g, b);
+                }
+                drawQuad(buffer, matrix, (float)p.x, (float)p.y, (float)p.z, left, up, size, alpha, r, g, b);
             }
-            drawQuad(buffer, matrix, (float)p.x, (float)p.y, (float)p.z, left, up, size, alpha, r, g, b);
 
             for (int i = 1; i < p.trailLength; i++) {
                 float trailFactor = 1.0f - ((float) i / p.trailLength);
+                float trailSize = size * trailFactor;
+                if (masked && !mask.visible(p.trailX[i], p.trailY[i], p.trailZ[i], trailSize, trailSize)) continue;
                 int trailAlpha = (int)(alpha * trailFactor * 0.5f);
                 drawQuad(buffer, matrix, (float)p.trailX[i], (float)p.trailY[i], (float)p.trailZ[i],
-                        left, up, size * trailFactor, trailAlpha, r, g, b);
+                        left, up, trailSize, trailAlpha, r, g, b);
             }
         }
         if (burstLevel != null) {
@@ -266,7 +282,7 @@ public class CloudRenderer {
         if (cloudData != null) BufferUploader.drawWithShader(cloudData);
     }
 
-    private static void renderCoreParticles(PoseStack poseStack, Vec3 camera) {
+    private static void renderCoreParticles(PoseStack poseStack, Vec3 camera, UUID localDash, LowerRimParticleMask mask) {
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
@@ -276,6 +292,7 @@ public class CloudRenderer {
         Vector3f left = cam.getLeftVector();
 
         for (CoreParticle p : CORE_PARTICLES) {
+            if (p.playerUUID.equals(localDash) && !mask.visible(p.x, p.y, p.z, 0.4f, 0.4f)) continue;
             float lifeFactor = 1.0f - ((float) p.age / p.maxAge);
             float pulse = (float)(0.8f + 0.2f * Math.sin(p.pulsePhase));
             int r = 255, g = 255, b = 255;

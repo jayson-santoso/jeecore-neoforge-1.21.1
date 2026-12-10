@@ -1,0 +1,4146 @@
+{
+  "texture": "jeecore:textures/entity/terragolem/terra-armor.png",
+  "texture_width": 16,
+  "texture_height": 16,
+  "groups": [
+    {
+      "name": "right_shin",
+      "offset": [
+        0.0,
+        6.1,
+        0
+      ],
+      "boxes": [
+        {
+          "name": "right_shin_right_wall",
+          "from": [
+            2.8499999999999996,
+            -1.3499999999999996,
+            -3.15
+          ],
+          "to": [
+            3.3499999999999996,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_right_wall",
+          "from": [
+            2.8499999999999996,
+            -2.5999999999999996,
+            -3.15
+          ],
+          "to": [
+            3.3499999999999996,
+            3.1000000000000005,
+            -1.4
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_right_wall",
+          "from": [
+            2.8499999999999996,
+            -2.5999999999999996,
+            1.1
+          ],
+          "to": [
+            3.3499999999999996,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_left_wall",
+          "from": [
+            -3.35,
+            -1.3499999999999996,
+            -3.15
+          ],
+          "to": [
+            -2.85,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_left_wall",
+          "from": [
+            -3.35,
+            -2.5999999999999996,
+            -3.15
+          ],
+          "to": [
+            -2.85,
+            3.1000000000000005,
+            -1.4
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_left_wall",
+          "from": [
+            -3.35,
+            -2.5999999999999996,
+            1.1
+          ],
+          "to": [
+            -2.85,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_front_wall",
+          "from": [
+            -2.85,
+            -3.0999999999999996,
+            -3.65
+          ],
+          "to": [
+            2.8499999999999996,
+            3.1000000000000005,
+            -3.1
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_front_wall",
+          "from": [
+            -2.35,
+            -4.35,
+            -3.65
+          ],
+          "to": [
+            2.1,
+            3.6000000000000005,
+            -3.35
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_front_wall",
+          "from": [
+            -1.85,
+            -2.3499999999999996,
+            -4.15
+          ],
+          "to": [
+            1.5999999999999999,
+            2.8500000000000005,
+            -3.6
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_shin_back_wall",
+          "from": [
+            -2.85,
+            -2.5999999999999996,
+            2.85
+          ],
+          "to": [
+            2.8499999999999996,
+            3.1000000000000005,
+            3.35
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "left_shin",
+      "offset": [
+        0.0,
+        6.1,
+        0
+      ],
+      "boxes": [
+        {
+          "name": "left_shin_right_wall",
+          "from": [
+            -3.3499999999999996,
+            -1.3499999999999996,
+            -3.15
+          ],
+          "to": [
+            -2.8499999999999996,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_right_wall",
+          "from": [
+            -3.3499999999999996,
+            -2.5999999999999996,
+            -3.15
+          ],
+          "to": [
+            -2.8499999999999996,
+            3.1000000000000005,
+            -1.4
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_right_wall",
+          "from": [
+            -3.3499999999999996,
+            -2.5999999999999996,
+            1.1
+          ],
+          "to": [
+            -2.8499999999999996,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_left_wall",
+          "from": [
+            2.85,
+            -1.3499999999999996,
+            -3.15
+          ],
+          "to": [
+            3.35,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_left_wall",
+          "from": [
+            2.85,
+            -2.5999999999999996,
+            -3.15
+          ],
+          "to": [
+            3.35,
+            3.1000000000000005,
+            -1.4
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_left_wall",
+          "from": [
+            2.85,
+            -2.5999999999999996,
+            1.1
+          ],
+          "to": [
+            3.35,
+            3.1000000000000005,
+            2.85
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_front_wall",
+          "from": [
+            -2.8499999999999996,
+            -3.0999999999999996,
+            -3.65
+          ],
+          "to": [
+            2.85,
+            3.1000000000000005,
+            -3.1
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_front_wall",
+          "from": [
+            -2.1,
+            -4.35,
+            -3.65
+          ],
+          "to": [
+            2.35,
+            3.6000000000000005,
+            -3.35
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_front_wall",
+          "from": [
+            -1.5999999999999999,
+            -2.3499999999999996,
+            -4.15
+          ],
+          "to": [
+            1.85,
+            2.8500000000000005,
+            -3.6
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_shin_back_wall",
+          "from": [
+            -2.8499999999999996,
+            -2.5999999999999996,
+            2.85
+          ],
+          "to": [
+            2.85,
+            3.1000000000000005,
+            3.35
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "right_bracer",
+      "offset": [
+        -1,
+        6.9,
+        0
+      ],
+      "boxes": [
+        {
+          "name": "right_bracer_outer_wall",
+          "from": [
+            -3.3657500000000002,
+            -3.0999999999999996,
+            -2.45
+          ],
+          "to": [
+            -2.6753400000000003,
+            2.0999999999999996,
+            2.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_outer_wall",
+          "from": [
+            -3.1157500000000002,
+            -4.35,
+            -1.95
+          ],
+          "to": [
+            -2.4253400000000003,
+            2.3499999999999996,
+            1.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_outer_wall",
+          "from": [
+            -3.6157500000000002,
+            -3.3499999999999996,
+            -1.45
+          ],
+          "to": [
+            -3.1753400000000003,
+            2.3499999999999996,
+            1.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_outer_wall",
+          "from": [
+            -3.3657500000000002,
+            2.4000000000000004,
+            -0.95
+          ],
+          "to": [
+            -2.6753400000000003,
+            2.5999999999999996,
+            0.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_inner_wall",
+          "from": [
+            2.42534,
+            -2.0999999999999996,
+            -2.45
+          ],
+          "to": [
+            2.93425,
+            2.0999999999999996,
+            2.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_front_wall",
+          "from": [
+            -2.6753400000000003,
+            -2.0999999999999996,
+            -2.95
+          ],
+          "to": [
+            2.67534,
+            2.0999999999999996,
+            -2.40072
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_front_wall",
+          "from": [
+            -2.6753400000000003,
+            -3.0999999999999996,
+            -2.7
+          ],
+          "to": [
+            -0.3246599999999997,
+            -1.9000000000000004,
+            -1.90072
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_front_wall",
+          "from": [
+            -2.6753400000000003,
+            -3.0999999999999996,
+            1.8
+          ],
+          "to": [
+            -0.3246599999999997,
+            -1.9000000000000004,
+            2.59928
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "right_bracer_back_wall",
+          "from": [
+            -2.6753400000000003,
+            -2.0999999999999996,
+            2.40072
+          ],
+          "to": [
+            2.67534,
+            2.0999999999999996,
+            2.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                8,
+                0,
+                0,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "left_bracer",
+      "offset": [
+        1,
+        6.9,
+        0
+      ],
+      "boxes": [
+        {
+          "name": "left_bracer_outer_wall",
+          "from": [
+            2.6753400000000003,
+            -3.0999999999999996,
+            -2.45
+          ],
+          "to": [
+            3.3657500000000002,
+            2.0999999999999996,
+            2.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_outer_wall",
+          "from": [
+            2.4253400000000003,
+            -4.35,
+            -1.95
+          ],
+          "to": [
+            3.1157500000000002,
+            2.3499999999999996,
+            1.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_outer_wall",
+          "from": [
+            3.1753400000000003,
+            -3.3499999999999996,
+            -1.45
+          ],
+          "to": [
+            3.6157500000000002,
+            2.3499999999999996,
+            1.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_outer_wall",
+          "from": [
+            2.6753400000000003,
+            2.4000000000000004,
+            -0.95
+          ],
+          "to": [
+            3.3657500000000002,
+            2.5999999999999996,
+            0.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_inner_wall",
+          "from": [
+            -2.93425,
+            -2.0999999999999996,
+            -2.45
+          ],
+          "to": [
+            -2.42534,
+            2.0999999999999996,
+            2.45
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_front_wall",
+          "from": [
+            -2.67534,
+            -2.0999999999999996,
+            -2.95
+          ],
+          "to": [
+            2.6753400000000003,
+            2.0999999999999996,
+            -2.40072
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_front_wall",
+          "from": [
+            0.3246599999999997,
+            -3.0999999999999996,
+            -2.7
+          ],
+          "to": [
+            2.6753400000000003,
+            -1.9000000000000004,
+            -1.90072
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_front_wall",
+          "from": [
+            0.3246599999999997,
+            -3.0999999999999996,
+            1.8
+          ],
+          "to": [
+            2.6753400000000003,
+            -1.9000000000000004,
+            2.59928
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "left_bracer_back_wall",
+          "from": [
+            -2.67534,
+            -2.0999999999999996,
+            2.40072
+          ],
+          "to": [
+            2.6753400000000003,
+            2.0999999999999996,
+            2.95
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "mask",
+      "offset": [
+        0,
+        -4.199999999999999,
+        -4.9
+      ],
+      "boxes": [
+        {
+          "name": "mask_face",
+          "from": [
+            -3.9,
+            -3.0,
+            -0.2999999999999998
+          ],
+          "to": [
+            3.9,
+            2.1999999999999993,
+            0.35000000000000053
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                7,
+                5
+              ],
+              "texture": 7,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_7.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_brow",
+          "from": [
+            -3.9,
+            -3.75,
+            -0.6999999999999993
+          ],
+          "to": [
+            3.9,
+            -1.25,
+            2.3000000000000003
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 1,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_1.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                7,
+                2
+              ],
+              "texture": 1,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_1.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_brow",
+          "from": [
+            3.1,
+            -1.25,
+            -0.6999999999999993
+          ],
+          "to": [
+            3.9,
+            -0.25,
+            2.3000000000000003
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 6,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_6.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 6,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_6.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 6,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_6.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 6,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_6.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 6,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_6.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_brow",
+          "from": [
+            -3.9,
+            -1.25,
+            -0.6999999999999993
+          ],
+          "to": [
+            -3.1,
+            -0.25,
+            2.3000000000000003
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                3,
+                1
+              ],
+              "texture": 5,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_5.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_brow",
+          "from": [
+            -3.15,
+            -0.5,
+            -0.6999999999999993
+          ],
+          "to": [
+            3.15,
+            1.25,
+            2.3000000000000003
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                5,
+                2
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                2,
+                3,
+                4
+              ],
+              "texture": 4,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_4.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                2,
+                3,
+                4
+              ],
+              "texture": 4,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_4.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                2,
+                3,
+                4
+              ],
+              "texture": 4,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_4.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                2,
+                3,
+                4
+              ],
+              "texture": 4,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_4.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                2,
+                3,
+                4
+              ],
+              "texture": 4,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_4.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_left_temple",
+          "from": [
+            3.35,
+            -3.1000000000000014,
+            0.0
+          ],
+          "to": [
+            4.45,
+            3.75,
+            2.9000000000000004
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_right_temple",
+          "from": [
+            -4.95,
+            -1.1000000000000014,
+            0.0
+          ],
+          "to": [
+            4.9,
+            2.0,
+            3.4000000000000004
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_right_temple",
+          "from": [
+            -4.45,
+            -3.1000000000000014,
+            0.0
+          ],
+          "to": [
+            -3.35,
+            3.5,
+            2.9000000000000004
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                8,
+                8
+              ],
+              "texture": 0,
+              "material": "jeecore:textures/entity/terragolem/terra-armor.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        },
+        {
+          "name": "mask_jaw",
+          "from": [
+            -0.7,
+            -0.5500000000000007,
+            -0.8999999999999995
+          ],
+          "to": [
+            0.95,
+            2.5500000000000007,
+            0.7000000000000002
+          ],
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "east": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "west": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "up": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "texture": 2,
+              "material": "jeecore:textures/entity/terragolem/terra-armor_2.png",
+              "texture_width": 16,
+              "texture_height": 16
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

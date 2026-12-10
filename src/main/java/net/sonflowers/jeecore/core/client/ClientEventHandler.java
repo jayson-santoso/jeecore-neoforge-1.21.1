@@ -2,6 +2,8 @@ package net.sonflowers.jeecore.core.client;
 
 import net.sonflowers.jeecore.gene.infernal.client.InfernalSmokeBarRenderer;
 import net.sonflowers.jeecore.gene.terragolem.client.TerragolemOverheatBarRenderer;
+import net.sonflowers.jeecore.gene.terragolem.client.TerragolemHeatOverlay;
+import net.sonflowers.jeecore.gene.terragolem.client.TerragolemRepairHud;
 import net.sonflowers.jeecore.gene.nimbus.client.DashOverlayRenderer;
 
 import net.minecraft.resources.ResourceLocation;
@@ -18,20 +20,20 @@ import net.sonflowers.jeecore.JeeCore;
 @EventBusSubscriber(modid = JeeCore.MOD_ID, value = Dist.CLIENT)
 public class ClientEventHandler {
     @SubscribeEvent
-    public static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
-        event.register(net.sonflowers.jeecore.core.registry.ModMenus.TERRAGOLEM_REPAIR.get(),
-                net.sonflowers.jeecore.gene.terragolem.client.TerragolemRepairScreen::new);
-    }
-
-    @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(KeyBindings.PRIMARY_ABILITY);
         event.register(KeyBindings.SECONDARY_ABILITY);
-        event.register(KeyBindings.TOGGLE_ABILITY);
+        event.register(KeyBindings.ALTERNATIVE_ABILITY);
     }
 
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        ResourceLocation terragolemHeat = ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "terragolem_heat");
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS,
+                terragolemHeat, new TerragolemHeatOverlay());
+        event.registerAbove(terragolemHeat,
+                ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "terra-armor-mask"),
+                new net.sonflowers.jeecore.gene.terragolem.client.TerraArmorMaskOverlay());
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "windrunner"),
                 new net.sonflowers.jeecore.gene.nimbus.client.WindrunnerHud());
         event.registerAboveAll(
@@ -46,5 +48,7 @@ public class ClientEventHandler {
         event.registerAboveAll(
             ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "terragolem_overheat_bar"),
             new TerragolemOverheatBarRenderer());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID, "terragolem_repair"),
+                new TerragolemRepairHud());
     }
 }

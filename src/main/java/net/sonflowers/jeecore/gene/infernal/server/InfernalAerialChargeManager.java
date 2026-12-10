@@ -1,5 +1,6 @@
 package net.sonflowers.jeecore.gene.infernal.server;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -9,8 +10,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.core.gene.Gene;
@@ -19,6 +22,7 @@ import net.sonflowers.jeecore.core.gene.GeneHelper;
 import net.sonflowers.jeecore.gene.infernal.network.AerialChargeImpactPayload;
 import net.sonflowers.jeecore.gene.infernal.network.InfernalAerialChargePayload;
 import net.sonflowers.jeecore.gene.infernal.network.MoltenGroundVfxPayload;
+import net.sonflowers.jeecore.gene.terragolem.server.TerragolemImpactManager;
 
 import java.util.HashMap;
 import java.util.List;
@@ -147,6 +151,7 @@ public class InfernalAerialChargeManager {
 
     private static void impact(ServerPlayer player) {
         Vec3 pos = player.position();
+        Vec3 direction = player.getDeltaMovement().multiply(1, 0, 1).normalize();
         player.setDeltaMovement(Vec3.ZERO);
         player.setNoGravity(false);
         player.fallDistance = 0.0f;
@@ -155,8 +160,8 @@ public class InfernalAerialChargeManager {
 
         if (player.level() instanceof ServerLevel level) {
             playImpactSounds(level, pos);
-            spawnMagmaDustPillar(level, pos);
-            spawnMoltenGroundVfx(level, pos);
+            spawnImpactExplosions(level, pos);
+            spawnContactEffects(level, player, pos, direction);
             spawnScreenShake(level, player, pos);
             applyImpactBlast(level, player, pos);
         }
@@ -193,9 +198,45 @@ public class InfernalAerialChargeManager {
         }
     }
 
-    private static void spawnMagmaDustPillar(ServerLevel level, Vec3 pos) {
-        level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, Blocks.MAGMA_BLOCK.defaultBlockState()),
-                pos.x, pos.y, pos.z, 32, 2.0, 0.0, 2.0, 1.0);
+    private static void spawnImpactExplosions(ServerLevel level, Vec3 pos) {
+        level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.45, pos.z,
+                2, 0.40, 0.15, 0.40, 0);
+        double rotation = level.random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 9; i++) {
+            double angle = rotation + (i + level.random.nextDouble()) * Math.PI * 2 / 9;
+            double radius = 1.3 + level.random.nextDouble() * 1.9;
+            level.sendParticles(ParticleTypes.EXPLOSION, pos.x + Math.cos(angle) * radius,
+                    pos.y + 0.30 + level.random.nextDouble() * 0.55, pos.z + Math.sin(angle) * radius,
+                    1, 0, 0, 0, 0);
+        }
+    }
+
+    private static void spawnContactEffects(ServerLevel level, ServerPlayer player, Vec3 pos, Vec3 direction) {
+        AABB bounds = player.getBoundingBox();
+        AABB feet = new AABB(bounds.minX, bounds.minY - 0.05, bounds.minZ,
+                bounds.maxX, bounds.minY, bounds.maxZ);
+        BlockPos support = level.findSupportingBlock(player, feet).orElse(null);
+        if (support != null) {
+            spawnDust(level, pos, level.getBlockState(support), 28, 1.15);
+            spawnMoltenGroundVfx(level, pos);
+            TerragolemImpactManager.spawnMiniRipple(player, support, pos);
+            return;
+        }
+
+        if (player.horizontalCollision && direction.lengthSqr() > 0) {
+            Vec3 center = bounds.getCenter();
+            var hit = level.clip(new ClipContext(center, center.add(direction.scale(player.getBbWidth() + 0.25)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                spawnDust(level, hit.getLocation().subtract(direction.scale(0.06)),
+                        level.getBlockState(hit.getBlockPos()), 14, 0.25);
+            }
+        }
+    }
+
+    private static void spawnDust(ServerLevel level, Vec3 pos, BlockState state, int count, double spread) {
+        level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, state),
+                pos.x, pos.y + 0.04, pos.z, count, spread, 0.04, spread, 0.22);
     }
 
     private static void spawnMoltenGroundVfx(ServerLevel level, Vec3 pos) {

@@ -21,12 +21,15 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.core.registry.ModMobEffects;
+import net.sonflowers.jeecore.gene.terragolem.server.TerragolemImpactManager;
 
 /**
  * Defines the Terragolem concussion status applied by impact gameplay.
  */
 @EventBusSubscriber(modid = JeeCore.MOD_ID)
 public final class ConcussionEffect extends MobEffect {
+    private static final int CONCUSSION_LAUNCH_TICKS = 10;
+
     public ConcussionEffect() {
         super(MobEffectCategory.HARMFUL, 0xA58F70);
         addAttributeModifier(Attributes.MOVEMENT_SPEED, id("concussion_movement"), -1,
@@ -40,9 +43,12 @@ public final class ConcussionEffect extends MobEffect {
         entity.setJumping(false);
         entity.xxa = entity.zza = 0;
         Vec3 velocity = entity.getDeltaMovement();
-        entity.setDeltaMovement(0, velocity.y, 0);
+        var concussion = entity.getEffect(ModMobEffects.CONCUSSION);
+        boolean launchWindow = concussion != null && concussion.getAmplifier() == 0
+                && concussion.getDuration() > TerragolemImpactManager.CONCUSSION_TICKS - CONCUSSION_LAUNCH_TICKS;
+        if (!launchWindow) entity.setDeltaMovement(0, velocity.y, 0);
         if (entity instanceof Mob mob) mob.getNavigation().stop();
-        // Lock walking/jumping, while allowing the ripple's initial lift and normal gravity.
+        // Lock walking/jumping while preserving the first 10 ticks of concussion knockback.
         if (!entity.level().isClientSide && velocity.horizontalDistanceSqr() > 0.000001) entity.hurtMarked = true;
     }
 

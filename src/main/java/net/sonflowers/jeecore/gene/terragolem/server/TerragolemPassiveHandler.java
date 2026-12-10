@@ -23,8 +23,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Applies Terragolem attributes and movement restrictions; shared pose handling keeps client
- * swimming visuals consistent.
+ * Applies Terragolem attributes and air movement restrictions.
  */
 @EventBusSubscriber(modid = JeeCore.MOD_ID)
 public final class TerragolemPassiveHandler {
@@ -35,8 +34,6 @@ public final class TerragolemPassiveHandler {
     private static final double BASE_MOVEMENT_PENALTY = -0.25;
     private static final double MAX_MOVEMENT_PENALTY = -0.50;
     private static final double MOVEMENT_UPDATE_EPSILON = 0.0025;
-    private static final double MAX_SINK_SPEED = -0.18;
-    private static final double SINK_ACCELERATION = 0.035;
 
     private static final ResourceLocation ATTACK_DAMAGE_ID = id("terragolem_attack_damage");
     private static final ResourceLocation ATTACK_SPEED_ID = id("terragolem_attack_speed");
@@ -76,8 +73,8 @@ public final class TerragolemPassiveHandler {
     private static void updateMovementAttributes(Player player) {
         float heatRatio = Math.min(1.0f,
                 TerragolemOverheatManager.getHeat(player.getUUID()) / TerragolemOverheatManager.MAX_OVERHEAT);
-        double penalty = BASE_MOVEMENT_PENALTY
-                + (MAX_MOVEMENT_PENALTY - BASE_MOVEMENT_PENALTY) * heatRatio;
+        double penalty = TerraArmorManager.isActive(player) ? BASE_MOVEMENT_PENALTY
+                : BASE_MOVEMENT_PENALTY + (MAX_MOVEMENT_PENALTY - BASE_MOVEMENT_PENALTY) * heatRatio;
         Double previous = APPLIED_MOVEMENT_PENALTIES.get(player.getUUID());
         AttributeInstance movementSpeed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeInstance airSpeed = player.getAttribute(Attributes.FLYING_SPEED);
@@ -95,33 +92,9 @@ public final class TerragolemPassiveHandler {
     @SubscribeEvent
     public static void onPlayerTickPost(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM) return;
-
-        // Clear the swimming pose on both sides so the local player cannot enter crawl-swimming
-        // visuals while the server enforces the same state.
-        player.setSwimming(false);
-        if (player.level().isClientSide) return;
-
+        if (player.level().isClientSide || GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM) return;
         player.setAirSupply(player.getMaxAirSupply());
-        if (player.isUnderWater()) {
-            applyWaterWeight(player);
-        } else {
-            limitAirMovement(player);
-        }
-    }
-
-    private static void applyWaterWeight(Player player) {
-        player.setSwimming(false);
-        Vec3 movement = player.getDeltaMovement();
-
-        // Preserve all horizontal water movement and normal upward jumps. Weight only pulls the
-        // player down when they are no longer moving upward.
-        double vertical = movement.y;
-        if (!player.onGround() && vertical <= 0.0) {
-            vertical = Math.max(MAX_SINK_SPEED, vertical - SINK_ACCELERATION);
-        }
-        player.setDeltaMovement(movement.x, vertical, movement.z);
-        player.hurtMarked = true;
+        if (!player.isInWater()) limitAirMovement(player);
     }
 
     private static void limitAirMovement(Player player) {

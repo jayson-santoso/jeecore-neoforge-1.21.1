@@ -1,5 +1,7 @@
 # Terragolem Fuel and Manual Repair System
 
+The current implementation replaces the storage menu and body repair minigame described below with sneak healing. An injured Terragolem heals 1.5 hearts every 24 consecutive ticks of sneaking, provided they have at least one hunger point. Each successful heal spends one hunger point and up to one saturation point in Survival and plays repair sparks and layered iron golem and wolf armor repair sounds. The first login after updating returns old stored fuel to the player's inventory and drops any overflow.
+
 ## Purpose and current scope
 
 Replace ordinary food use and hunger-based natural regeneration for Terragolem with server-authoritative fuel consumption, persistent fuel storage, and manual repair. This document includes the user's September 27 revisions, which supersede the original hunger/saturation repair costs and storage retention on death.
@@ -87,7 +89,7 @@ Initial balancing values are centralized in `TerragolemAbilityFuelManager`:
 | Successful primary burst, 1-2 charged segments | 2 points |
 | Successful primary burst, 3-4 charged segments | 3 points |
 | Successful primary burst, 5-6 charged segments | 4 points |
-| Active right-click held beam | 1 point per 20 held ticks (1 second) |
+| Active Secondary sustained beam | 1 point per 20 held ticks (1 second) |
 | Maximum-heat overcharge penalty | 6 points |
 | Charge timeout penalty | 4 points |
 
@@ -183,7 +185,7 @@ Register `jeecore.mixins.json` in mod metadata. Keep client mixins separate from
 
 Left bursts add 60/120/160 heat for 1-2/3-4/5-6 charged segments. Held beams add 3.5 heat per tick (70 per second). The four-second inactivity delay and accelerating passive cooling remain. After overcharge, the primary lock halves that passive cooling rate until heat reaches zero; zero heat clears the lock and restores normal cooling, including when reached by powered coal.
 
-During a held beam, holding physical right click with powered coal in either hand attempts normal item use every four ticks when hungry and off cooldown. The server enforces the shared 32-tick eating cooldown. Cooling subtracts from current authoritative heat immediately; subsequent beam ticks add heat to that reduced value. Main hand takes priority if both hands hold powered coal. Releasing the button, opening a screen, or stopping the beam stops these attempts.
+During the sustained beam, holding Secondary with powered coal in either hand attempts normal item use every four ticks when hungry and off cooldown. The server enforces the shared 32-tick eating cooldown. Cooling subtracts from current authoritative heat immediately; subsequent beam ticks add heat to that reduced value. Main hand takes priority if both hands hold powered coal. Releasing Secondary, opening a screen, or stopping the beam stops these attempts.
 
 ### Furnace fuel and refueling visuals
 
@@ -311,7 +313,7 @@ Completion marks indicate implementation, not passing gameplay tests.
 - [ ] After overcharge and the inactivity delay, cooling is half the normal accelerating rate and remains slower below maximum until zero.
 - [ ] Reaching zero through cooling or powered coal unlocks the primary and restores normal cooling for the next activation.
 - [ ] While holding a beam, powered coal in either hand removes 125 current heat, consumes one item, and respects hunger/cooldown; subsequent ticks continue adding heat from the reduced value.
-- [ ] Releasing right click, stopping the beam, death, dimension travel, or opening a screen stops held-beam eating attempts. Full hunger and active cooldown grant no cooling or swing.
+- [ ] Releasing Secondary, stopping the beam, death, dimension travel, or opening a screen stops held-beam eating attempts. Full hunger and active cooldown grant no cooling or swing.
 
 ### Ability fuel consumption
 

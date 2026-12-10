@@ -6,7 +6,7 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Defines the client key mappings for primary and secondary abilities and mode toggles.
+ * Defines the client key mappings for gene abilities.
  */
 public class KeyBindings {
     public static final String CATEGORY = "key.categories.jeecore";
@@ -25,7 +25,7 @@ public class KeyBindings {
             GLFW.GLFW_KEY_V,
             CATEGORY
     );
-    public static final KeyMapping TOGGLE_ABILITY = new KeyMapping(
+    public static final KeyMapping ALTERNATIVE_ABILITY = new KeyMapping(
             "key.jeecore.toggle_ability",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,

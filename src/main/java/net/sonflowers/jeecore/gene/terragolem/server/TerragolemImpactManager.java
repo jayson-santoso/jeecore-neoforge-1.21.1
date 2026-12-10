@@ -24,11 +24,13 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
 import net.sonflowers.jeecore.core.registry.ModMobEffects;
 import net.sonflowers.jeecore.gene.terragolem.effect.ConcussionEffect;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemImpactShakePayload;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -72,12 +74,14 @@ public final class TerragolemImpactManager {
         final double radius;
         final long started;
         final Map<Long, Surface> surfaces;
+        final boolean visualOnly;
         final Set<Long> revealed = new HashSet<>();
         final Set<UUID> hit = new HashSet<>();
         long lastTick = Long.MIN_VALUE;
-        Wave(ServerPlayer source, double radius, Map<Long, Surface> surfaces) {
-            this.level = source.serverLevel(); this.source = source; this.center = source.position();
+        Wave(ServerPlayer source, Vec3 center, double radius, Map<Long, Surface> surfaces, boolean visualOnly) {
+            this.level = source.serverLevel(); this.source = source; this.center = center;
             this.radius = radius; this.surfaces = surfaces; this.started = level.getGameTime();
+            this.visualOnly = visualOnly;
         }
     }
 
@@ -85,6 +89,16 @@ public final class TerragolemImpactManager {
 
     public static double radiusForFall(float distance) {
         return distance < 6 || !Float.isFinite(distance) ? 0 : 4 + Mth.clamp((distance - 6) / 6.0, 0, 1) * 2;
+    }
+
+    /**
+     * Returns camera strength for a recipient, reaching zero at twice the ripple radius.
+     */
+    public static float shakeStrengthForFall(float fallDistance, double recipientDistance) {
+        double radius = radiusForFall(fallDistance);
+        if (radius == 0 || !Double.isFinite(recipientDistance) || recipientDistance < 0) return 0;
+        float height = Mth.clamp((fallDistance - 6) / 6, 0, 1);
+        return (0.35f + 0.35f * height) * (float) Mth.clamp(1 - recipientDistance / (radius * 2), 0, 1);
     }
 
     @SubscribeEvent public static void onFall(LivingFallEvent event) {
@@ -136,9 +150,24 @@ public final class TerragolemImpactManager {
         // Several hooks can observe the same landing; only emit it once.
         if (WAVES.stream().anyMatch(wave -> wave.source == player && wave.started == level.getGameTime())) return false;
         Map<Long, Surface> surfaces = collectSurfaces(level, support, player.position(), radius);
-        WAVES.add(new Wave(player, radius, surfaces));
+        WAVES.add(new Wave(player, player.position(), radius, surfaces, false));
         level.playSound(null, player.blockPosition(), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1, 0.65f);
+        for (ServerPlayer recipient : level.players()) {
+            float strength = shakeStrengthForFall(fallDistance, recipient.position().distanceTo(player.position()));
+            if (strength > 0 && !recipient.isSpectator()) {
+                PacketDistributor.sendToPlayer(recipient, new TerragolemImpactShakePayload(strength));
+            }
+        }
         return true;
+    }
+
+    /** A short terrain ripple for Infernal's pounce, with no additional combat effects. */
+    public static void spawnMiniRipple(ServerPlayer player, BlockPos supportPos, Vec3 center) {
+        ServerLevel level = player.serverLevel();
+        Surface support = findSurface(level, supportPos.getX(), supportPos.getZ(), center.y, center);
+        if (support == null || Math.abs(center.y - support.top) > 0.25) return;
+        double radius = 2.35;
+        WAVES.add(new Wave(player, center, radius, collectSurfaces(level, support, center, radius), true));
     }
 
     private static Surface findSurface(ServerLevel level, int x, int z, double feetY, Vec3 center) {
@@ -198,11 +227,16 @@ public final class TerragolemImpactManager {
                 Surface surface = entry.getValue();
                 if (surface.distance > front || !wave.revealed.add(entry.getKey())) continue;
                 if (unchanged(wave, surface)) {
-                    wave.level.addFreshEntity(new ImpactRippleDisplay(wave.level, surface.pos, surface.state));
+                    wave.level.addFreshEntity(new ImpactRippleDisplay(wave.level, surface.pos, surface.state,
+                            wave.visualOnly ? 0.12f : 0.28f));
                     wave.level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, surface.state),
                             surface.pos.getX() + 0.5, surface.top + 0.03, surface.pos.getZ() + 0.5,
                             1, 0.18, 0.02, 0.18, 0.06);
                 }
+            }
+            if (wave.visualOnly) {
+                if (front >= wave.radius) waves.remove();
+                continue;
             }
             AABB area = new AABB(wave.center.x - wave.radius, wave.center.y - 1.5, wave.center.z - wave.radius,
                     wave.center.x + wave.radius, wave.center.y + 2, wave.center.z + wave.radius);

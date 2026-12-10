@@ -83,7 +83,7 @@ use this passive dodge.
 
 Each new dodge immediately consumes exactly one stage: III -> II -> I ->
 uncharged. Momentum becomes 50, 25, then 0 respectively, and the corresponding HUD
-bar disappears immediately. Partial progress and the 75–100 reserve are spent along
+arrow loses its fill immediately. Partial progress and the 75–100 reserve are spent along
 with the stage, so a full meter still provides exactly three charges, never four.
 Each dodge opens a fixed 24-tick (1.2-second) attack-nullification window. Further
 qualifying living-entity attacks during it are canceled without consuming momentum,
@@ -183,15 +183,24 @@ unchanged by these visual trail rules.
 
 ## HUD and stage feedback
 
-Only three small bars are drawn, with no labels, numerals, extra meter, or panel.
+The HUD uses three upward-pointing pixel chevrons stacked vertically, based on the
+player's supplied `nimble.png` reference. Each has a one-pixel dark border and a
+lighter beveled edge; the rendering mask is defined in `WindrunnerHudArrows` so
+the fill, flash, and moving highlights stay inside exactly the same silhouette.
+No labels, numerals, background panel, or horizontal meter are drawn.
 
-The first fills from 0–25, the second 25–50, and the third 50–75. An earned stage
-
-highlights its bar; all three are highlighted at III. Momentum from 75–100 is a
-
-reserve above the final stage rather than an additional HUD element. Decay has a
-
-muted tint; an empty HUD is faint. Promotion/demotion briefly flashes the affected bar.
+The bottom arrow fills pixel by pixel from the bottom upward over 0–25 momentum,
+the middle over 25–50, and the top over 50–75. Each promotion completes its arrow
+immediately and flashes it white for roughly half a second. Earned arrows stay
+filled through the existing stage hysteresis until demotion, and a dodge immediately
+removes the spent arrow's fill. Decay has a muted tint and demotion uses a muted pulse.
+At Nimble III, repeated narrow white highlight waves travel upward through all three
+filled arrows. The waves stop when a stage is lost. Momentum from 75–100 remains a
+reserve, with no fourth arrow or extra meter. The compact stack stays near the old
+meter's lower-right position, scales with the GUI, and hides with F1. Chevrons are
+spaced at nine-pixel vertical intervals, leaving one clear pixel between their
+borders. Each arrow uses a simplified 9x6 pixel silhouette instead of 13x8, and the
+bordered stack occupies 11x26 GUI pixels.
 
 Every promotion keeps the rising breeze/chime and plays the supplied transparent
 `cloudburst.png`, copied unchanged to `textures/effect/nimbus_cloudburst.png`, once

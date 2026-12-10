@@ -20,9 +20,15 @@ public final class ImpactRippleDisplay extends Display.BlockDisplay {
     private final BlockState original;
     private final long started;
     private final int blockLight, skyLight;
+    private final float lift;
 
     public ImpactRippleDisplay(ServerLevel level, BlockPos ground, BlockState original) {
+        this(level, ground, original, 0.28f);
+    }
+
+    public ImpactRippleDisplay(ServerLevel level, BlockPos ground, BlockState original, float lift) {
         super(EntityType.BLOCK_DISPLAY, level);
+        this.lift = lift;
         this.ground = ground.immutable();
         this.original = original;
         this.started = level.getGameTime();
@@ -61,7 +67,7 @@ public final class ImpactRippleDisplay extends Display.BlockDisplay {
         super.tick();
         long age = level().getGameTime() - started;
         if (!level().getBlockState(ground).equals(original) || age >= 10) { discard(); return; }
-        if (age == 2) animate(0.28f, 2);
+        if (age == 2) animate(lift, 2);
         if (age == 5) animate(-0.002f, 3);
     }
 

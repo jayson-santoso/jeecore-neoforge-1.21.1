@@ -1,11 +1,10 @@
 package net.sonflowers.jeecore.core.client;
 
-import net.sonflowers.jeecore.gene.dryad.client.DryadElixirTrailRenderer;
 import net.sonflowers.jeecore.gene.dryad.client.HealRenderer;
+import net.sonflowers.jeecore.gene.dryad.client.DryadHealSpriteShader;
 import net.sonflowers.jeecore.gene.dryad.client.RootSnareRenderer;
 import net.sonflowers.jeecore.gene.infernal.client.InfernalAerialChargeRenderer;
 import net.sonflowers.jeecore.gene.infernal.client.InfernalChargeVfxRenderer;
-import net.sonflowers.jeecore.gene.infernal.client.RageRenderer;
 import net.sonflowers.jeecore.gene.infernal.client.SmokeExitRenderer;
 import net.sonflowers.jeecore.gene.infernal.client.SmokeRenderer;
 import net.sonflowers.jeecore.gene.nimbus.client.CloudRenderer;
@@ -17,9 +16,10 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -51,70 +51,109 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = JeeCore.MOD_ID, value = Dist.CLIENT)
 public class BeamRenderer {
-    private static final RandomSource RANDOM = RandomSource.create();
+    public static float rageFlashIntensity;
+    private static final EffectClock SHAKE_CLOCK = new EffectClock();
+    private static final EffectClock FLASH_CLOCK = new EffectClock();
+    private static final EffectClock FOV_CLOCK = new EffectClock();
+    private static final float TAU = (float) (2 * Math.PI);
+
+    private static final class EffectClock {
+        private ClientLevel level;
+        private double lastTime;
+
+        float advance(Minecraft minecraft, double partialTick) {
+            if (minecraft.level == null) {
+                level = null;
+                return 0;
+            }
+            double now = minecraft.level.getGameTime() + partialTick;
+            double elapsed = level == minecraft.level ? Math.max(0, now - lastTime) : 0;
+            level = minecraft.level;
+            lastTime = now;
+            // Original decay constants were applied once per frame. Preserve their timing at 60 FPS.
+            return minecraft.isPaused() ? 0 : (float) (elapsed * 3);
+        }
+    }
+
+    private static float decayShake(float intensity, float retention, float drop, float steps) {
+        float offset = drop / (1 - retention);
+        return Math.max(0, (intensity + offset) * (float) Math.pow(retention, steps) - offset);
+    }
+
+    private static float beamShakeSample(int sample, int axis) {
+        int bits = sample * 0x9e3779b9 + axis;
+        bits = (bits ^ (bits >>> 16)) * 0x85ebca6b;
+        return ((bits ^ (bits >>> 13)) >>> 8) / 8388608.0f - 1.0f;
+    }
+
+    private static void applyBeamShake(ViewportEvent.ComputeCameraAngles event, double gameTime) {
+        // Sample jitter at 30 Hz and snap toward each new offset early in the interval.
+        double sampleTime = gameTime * 1.5;
+        int sample = (int) (long) sampleTime;
+        float blend = Math.min(1.0f, (float) (sampleTime - (long) sampleTime) * 2.0f);
+        float pitch = Mth.lerp(blend, beamShakeSample(sample, 17), beamShakeSample(sample + 1, 17));
+        float yaw = Mth.lerp(blend, beamShakeSample(sample, 47), beamShakeSample(sample + 1, 47));
+        float roll = Mth.lerp(blend, beamShakeSample(sample, 89), beamShakeSample(sample + 1, 89));
+        event.setPitch(event.getPitch() + pitch * 0.9f);
+        event.setYaw(event.getYaw() + yaw * 0.9f);
+        event.setRoll(event.getRoll() + roll * 1.25f);
+    }
+    private static final float OVERLAY_OPACITY = 0.85f;
     private static final ResourceLocation NAUSEA_TEXTURE = ResourceLocation.withDefaultNamespace("textures/misc/nausea.png");
     private static final List<Player> BEAMING_PLAYERS = new ArrayList<>();
-    private static final List<Player> RAGING_PLAYERS = new ArrayList<>();
     private static final List<Player> SMOKING_PLAYERS = new ArrayList<>();
     private static final List<Player> CLOUDED_PLAYERS = new ArrayList<>();
-    private static final List<Player> POUNCING_PLAYERS = new ArrayList<>();
     private static final List<Player> READY_UP_PLAYERS = new ArrayList<>();
 
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        float gustShake = net.sonflowers.jeecore.gene.nimbus.client.NimbusGustClient.chargeShake();
-        if (gustShake > 0) {
-            float power = gustShake * gustShake;
-            event.setPitch(event.getPitch() + (RANDOM.nextFloat() - 0.5f) * power * 25);
-            event.setYaw(event.getYaw() + (RANDOM.nextFloat() - 0.5f) * power * 25);
-            event.setRoll(event.getRoll() + (RANDOM.nextFloat() - 0.5f) * power * 30);
+        Minecraft mc = Minecraft.getInstance();
+        float steps = SHAKE_CLOCK.advance(mc, event.getPartialTick());
+        if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        double gameTime = mc.level.getGameTime() + event.getPartialTick();
+        float phase = (float) (gameTime % 200) * TAU / 200;
+        float gust = net.sonflowers.jeecore.gene.nimbus.client.NimbusGustClient.chargeShake();
+        float wind = WindRenderer.screenShakeIntensity;
+        float charge = InfernalChargeVfxRenderer.screenShakeIntensity;
+        float windPower = wind * wind;
+        float gustPower = gust * gust;
+        float chargePower = charge * charge;
+        if (gustPower + windPower + chargePower > 0) {
+            event.setPitch(event.getPitch() + 0.5f * Mth.sin(phase * 23) * (25 * (gustPower + windPower) + 22 * chargePower));
+            event.setYaw(event.getYaw() + 0.5f * Mth.sin(phase * 27 + 1.2f) * (25 * (gustPower + windPower) + 28 * chargePower));
+            event.setRoll(event.getRoll() + 0.5f * Mth.sin(phase * 19 + 0.5f) * (30 * gustPower + 35 * windPower + 22 * chargePower));
         }
-        if (WindRenderer.screenShakeIntensity > 0) {
-            float s = WindRenderer.screenShakeIntensity;
-            float power = s * s;
-            event.setPitch(event.getPitch() + (RANDOM.nextFloat() - 0.5f) * power * 25.0f);
-            event.setYaw(event.getYaw() + (RANDOM.nextFloat() - 0.5f) * power * 25.0f);
-            event.setRoll(event.getRoll() + (RANDOM.nextFloat() - 0.5f) * power * 35.0f);
-            if (InfernalAerialChargeRenderer.shouldUseHeavyShakeDecay()) {
-                WindRenderer.screenShakeIntensity *= 0.975f;
-                WindRenderer.screenShakeIntensity -= 0.0015f;
-                InfernalAerialChargeRenderer.tickHeavyShakeDecay();
-            } else {
-                WindRenderer.screenShakeIntensity *= 0.94f;
-                WindRenderer.screenShakeIntensity -= 0.004f;
-            }
-            if (WindRenderer.screenShakeIntensity < 0) WindRenderer.screenShakeIntensity = 0;
+        if (BeamManager.isBeaming(mc.player)) {
+            applyBeamShake(event, gameTime);
         }
 
-        if (InfernalChargeVfxRenderer.screenShakeIntensity > 0) {
-            float s = InfernalChargeVfxRenderer.screenShakeIntensity;
-            float power = s * s;
-            event.setPitch(event.getPitch() + (RANDOM.nextFloat() - 0.5f) * power * 22.0f);
-            event.setYaw(event.getYaw() + (RANDOM.nextFloat() - 0.5f) * power * 28.0f);
-            event.setRoll(event.getRoll() + (RANDOM.nextFloat() - 0.5f) * power * 22.0f);
-            InfernalChargeVfxRenderer.screenShakeIntensity *= 0.86f;
-            InfernalChargeVfxRenderer.screenShakeIntensity -= 0.01f;
-            if (InfernalChargeVfxRenderer.screenShakeIntensity < 0) InfernalChargeVfxRenderer.screenShakeIntensity = 0;
-        }
+        float heavySteps = InfernalAerialChargeRenderer.consumeHeavyShakeDecay(steps);
+        wind = decayShake(wind, 0.975f, 0.0015f, heavySteps);
+        WindRenderer.screenShakeIntensity = decayShake(wind, 0.94f, 0.004f, steps - heavySteps);
+        InfernalChargeVfxRenderer.screenShakeIntensity = decayShake(charge, 0.86f, 0.01f, steps);
     }
 
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
-        event.setFOV(event.getFOV() * InfernalAerialChargeRenderer.getFovMultiplier() * TerragolemReadyUpRenderer.getFovMultiplier()
+        float steps = FOV_CLOCK.advance(Minecraft.getInstance(), event.getPartialTick());
+        event.setFOV(event.getFOV() * InfernalAerialChargeRenderer.getFovMultiplier(steps)
+                * TerragolemReadyUpRenderer.getFovMultiplier(steps)
                 * net.sonflowers.jeecore.gene.nimbus.client.NimbusGustClient.getFovMultiplier(event.getPartialTick()));
     }
 
-    public static float rageFlashIntensity = 0;
 
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         // Rage mode nausea overlay for local player with pulsating intensity.
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && RageManager.isRaging(mc.player.getUUID())) {
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float steps = FLASH_CLOCK.advance(mc, partialTick);
+        if (mc.level == null || mc.player == null) return;
+        double gameTime = mc.level.getGameTime() + partialTick;
+        if (RageManager.isRaging(mc.player.getUUID())) {
             PlayerGeneData data = mc.player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
             int rageBar = data.getRageBar();
             int maxRage = data.getMaxRageBar();
-            double gameTime = mc.level != null ? mc.level.getGameTime() : 0.0;
 
             // Base intensity from rage bar percentage.
             float ragePercent = maxRage > 0 ? (float) rageBar / maxRage : 0.0f;
@@ -141,12 +180,12 @@ public class BeamRenderer {
             RenderSystem.enableDepthTest();
         }
 
-        // Terragolem ready-up/hold: pulsing hot orange overlay, synced with the head flare.
-        if (mc.player != null && mc.level != null && TerragolemReadyUpRenderer.isFlareVisible(mc.player.getUUID())) {
+        // Keep the orange head-flare overlay for the charging Primary.
+        if (TerragolemReadyUpRenderer.isReadyUp(mc.player.getUUID())) {
             float charge = TerragolemReadyUpRenderer.getRenderCharge(mc.player.getUUID());
             double tgGameTime = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(true);
             float pulse = TerragolemReadyUpRenderer.getPulse(tgGameTime);
-            float intensity = Math.min(0.55f, (0.10f + 0.30f * charge) * (0.7f + 0.5f * pulse));
+            float intensity = Math.min(0.55f, (0.10f + 0.30f * charge) * (0.7f + 0.5f * pulse)) * OVERLAY_OPACITY;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             RenderSystem.disableDepthTest();
@@ -164,64 +203,53 @@ public class BeamRenderer {
         }
 
         if (TerragolemReadyUpRenderer.whiteFlashIntensity > 0) {
-            float alpha = Math.min(0.95f, TerragolemReadyUpRenderer.whiteFlashIntensity * 0.9f);
+            float alpha = Math.min(0.95f, TerragolemReadyUpRenderer.whiteFlashIntensity * 0.9f) * OVERLAY_OPACITY;
             int color = ((int) (alpha * 255) << 24) | 0xFFFFFF;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             event.getGuiGraphics().fill(0, 0, w, h, color);
-            TerragolemReadyUpRenderer.whiteFlashIntensity *= 0.86f;
+            TerragolemReadyUpRenderer.whiteFlashIntensity *= (float) Math.pow(0.86f, steps);
             if (TerragolemReadyUpRenderer.whiteFlashIntensity < 0.01f) TerragolemReadyUpRenderer.whiteFlashIntensity = 0;
         }
         if (TerragolemReadyUpRenderer.bigFlashIntensity > 0) {
             // Timeout big stun: longer, slower-decaying white flash.
-            float alpha = Math.min(0.95f, TerragolemReadyUpRenderer.bigFlashIntensity * 0.9f);
+            float alpha = Math.min(0.95f, TerragolemReadyUpRenderer.bigFlashIntensity * 0.9f) * OVERLAY_OPACITY;
             int color = ((int) (alpha * 255) << 24) | 0xFFFFFF;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             event.getGuiGraphics().fill(0, 0, w, h, color);
-            TerragolemReadyUpRenderer.bigFlashIntensity *= 0.955f;
+            TerragolemReadyUpRenderer.bigFlashIntensity *= (float) Math.pow(0.955f, steps);
             if (TerragolemReadyUpRenderer.bigFlashIntensity < 0.01f) TerragolemReadyUpRenderer.bigFlashIntensity = 0;
         }
         if (TerragolemReadyUpRenderer.overheatFlashIntensity > 0) {
             // Overheat debuff: way longer, very slowly decaying pale red flash.
-            float alpha = Math.min(0.5f, TerragolemReadyUpRenderer.overheatFlashIntensity * 0.55f);
+            float alpha = Math.min(0.5f, TerragolemReadyUpRenderer.overheatFlashIntensity * 0.55f) * OVERLAY_OPACITY;
             int color = ((int) (alpha * 255) << 24) | (255 << 16);
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             event.getGuiGraphics().fill(0, 0, w, h, color);
-            TerragolemReadyUpRenderer.overheatFlashIntensity *= 0.985f;
+            TerragolemReadyUpRenderer.overheatFlashIntensity *= (float) Math.pow(0.985f, steps);
             if (TerragolemReadyUpRenderer.overheatFlashIntensity < 0.01f) TerragolemReadyUpRenderer.overheatFlashIntensity = 0;
         }
 
         if (rageFlashIntensity > 0) {
-            float alpha = Math.min(0.35f, rageFlashIntensity * 0.5f);
-            int color = ((int) (alpha * 255) << 24) | (255 << 16) | (255 << 8) | 255;
-            int w = mc.getWindow().getGuiScaledWidth();
-            int h = mc.getWindow().getGuiScaledHeight();
-            event.getGuiGraphics().fill(0, 0, w, h, color);
-            rageFlashIntensity *= 0.9f;
+            float alpha = Math.min(0.35f, rageFlashIntensity * 0.5f) * OVERLAY_OPACITY;
+            int color = ((int) (alpha * 255) << 24) | 0xFFFFFF;
+            event.getGuiGraphics().fill(0, 0, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), color);
+            rageFlashIntensity *= (float) Math.pow(0.9f, steps);
             if (rageFlashIntensity < 0.01f) rageFlashIntensity = 0;
         }
-        if (InfernalChargeVfxRenderer.redFlashIntensity > 0) {
-            float alpha = Math.min(0.94f, InfernalChargeVfxRenderer.redFlashIntensity * 0.82f);
-            int color = ((int) (alpha * 255) << 24) | (255 << 16) | (150 << 8) | 142;
-            int w = mc.getWindow().getGuiScaledWidth();
-            int h = mc.getWindow().getGuiScaledHeight();
-            event.getGuiGraphics().fill(0, 0, w, h, color);
-            InfernalChargeVfxRenderer.redFlashIntensity *= 0.48f;
-            if (InfernalChargeVfxRenderer.redFlashIntensity < 0.01f) InfernalChargeVfxRenderer.redFlashIntensity = 0;
-        }
         if (InfernalChargeVfxRenderer.whiteFlashIntensity > 0) {
-            float alpha = Math.min(0.95f, InfernalChargeVfxRenderer.whiteFlashIntensity * 0.9f);
+            float alpha = Math.min(0.95f, InfernalChargeVfxRenderer.whiteFlashIntensity * 0.9f) * OVERLAY_OPACITY;
             int color = ((int) (alpha * 255) << 24) | 0xFFFFFF;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             event.getGuiGraphics().fill(0, 0, w, h, color);
-            InfernalChargeVfxRenderer.whiteFlashIntensity *= 0.86f;
+            InfernalChargeVfxRenderer.whiteFlashIntensity *= (float) Math.pow(0.86f, steps);
             if (InfernalChargeVfxRenderer.whiteFlashIntensity < 0.01f) InfernalChargeVfxRenderer.whiteFlashIntensity = 0;
         }
         if (InfernalChargeVfxRenderer.flashIntensity > 0) {
-            float alpha = Math.min(0.5f, InfernalChargeVfxRenderer.flashIntensity * 0.42f);
+            float alpha = Math.min(0.5f, InfernalChargeVfxRenderer.flashIntensity * 0.42f) * OVERLAY_OPACITY;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             RenderSystem.disableDepthTest();
@@ -233,26 +261,26 @@ public class BeamRenderer {
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
-            InfernalChargeVfxRenderer.flashIntensity *= 0.84f;
+            InfernalChargeVfxRenderer.flashIntensity *= (float) Math.pow(0.84f, steps);
             if (InfernalChargeVfxRenderer.flashIntensity < 0.01f) InfernalChargeVfxRenderer.flashIntensity = 0;
         }
         if (InfernalAerialChargeRenderer.getImpactFrameFlash() > 0) {
             float flash = InfernalAerialChargeRenderer.getImpactFrameFlash();
-            float alpha = Math.min(0.82f, flash * 0.7f);
+            float alpha = Math.min(0.82f, flash * 0.7f) * OVERLAY_OPACITY;
             int color = ((int) (alpha * 255) << 24) | (255 << 16) | (52 << 8) | 8;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             event.getGuiGraphics().fill(0, 0, w, h, color);
-            InfernalAerialChargeRenderer.decayImpactFrameFlash();
+            InfernalAerialChargeRenderer.decayImpactFrameFlash(steps);
         }
 
         float sporeFade = net.sonflowers.jeecore.gene.dryad.client.SporeRingRenderer.localOverlayFade(
                 event.getPartialTick().getGameTimeDeltaPartialTick(true));
-        boolean sporeGuard = sporeFade > 0 || (mc.player != null && mc.player.hasEffect(
-                net.sonflowers.jeecore.core.registry.ModMobEffects.SPORE_GUARD));
-        if (mc.player != null && mc.level != null && (sporeGuard || isLocalPlayerInHealZone(mc))) {
-            float pulse = (float) Math.sin(mc.level.getGameTime() * 0.18) * 0.06f + 0.88f;
-            float alpha = 0.22f * pulse;
+        boolean sporeGuard = sporeFade > 0 || mc.player.hasEffect(
+                net.sonflowers.jeecore.core.registry.ModMobEffects.SPORE_GUARD);
+        if (sporeGuard || isLocalPlayerInHealZone(mc)) {
+            float pulse = (float) Math.sin(gameTime * 0.18) * 0.06f + 0.88f;
+            float alpha = 0.22f * pulse * OVERLAY_OPACITY;
             if (sporeGuard) alpha *= sporeFade;
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
@@ -284,22 +312,16 @@ public class BeamRenderer {
         boolean localPlayerIsBeaming = BeamManager.isBeaming(localPlayer);
         if (localPlayerIsBeaming) {
             WindRenderer.screenShakeIntensity = Math.max(WindRenderer.screenShakeIntensity, 0.18f);
-            localPlayer.setXRot(localPlayer.getXRot() + (RANDOM.nextFloat() - 0.5f) * 0.14f);
-            localPlayer.setYRot(localPlayer.getYRot() + (RANDOM.nextFloat() - 0.5f) * 0.14f);
         }
 
         BEAMING_PLAYERS.clear();
-        RAGING_PLAYERS.clear();
         SMOKING_PLAYERS.clear();
         CLOUDED_PLAYERS.clear();
-        POUNCING_PLAYERS.clear();
         READY_UP_PLAYERS.clear();
 
         boolean needsPlayerScan = BeamManager.hasBeamingPlayers()
-                || RageManager.hasRagingPlayers()
                 || SmokeManager.hasSmokingPlayers()
                 || CloudManager.hasCloudedPlayers()
-                || InfernalAerialChargeRenderer.isActive()
                 || TerragolemReadyUpRenderer.hasVisibleFlares();
         List<Player> nearbyPlayers = needsPlayerScan
                 ? level.getEntitiesOfClass(Player.class, localPlayer.getBoundingBox().inflate(130.0))
@@ -309,10 +331,6 @@ public class BeamRenderer {
             if (BeamManager.isBeaming(nearbyPlayer)) {
                 BEAMING_PLAYERS.add(nearbyPlayer);
             }
-            boolean pouncing = InfernalAerialChargeRenderer.isPouncing(nearbyPlayer.getUUID());
-            if (RageManager.isRaging(nearbyPlayer.getUUID()) && !pouncing) {
-                RAGING_PLAYERS.add(nearbyPlayer);
-            }
             if (SmokeManager.isSmoking(nearbyPlayer.getUUID())) {
                 SMOKING_PLAYERS.add(nearbyPlayer);
             }
@@ -320,34 +338,26 @@ public class BeamRenderer {
                 CLOUDED_PLAYERS.add(nearbyPlayer);
             }
 
-            if (pouncing) {
-                POUNCING_PLAYERS.add(nearbyPlayer);
-            }
             if (TerragolemReadyUpRenderer.isFlareVisible(nearbyPlayer.getUUID())) {
                 READY_UP_PLAYERS.add(nearbyPlayer);
             }
         }
 
         boolean anyoneIsBeaming = !BEAMING_PLAYERS.isEmpty();
-        boolean anyoneIsRaging = !RAGING_PLAYERS.isEmpty();
         boolean anyoneIsSmoking = !SMOKING_PLAYERS.isEmpty();
         boolean anyoneIsClouded = !CLOUDED_PLAYERS.isEmpty();
-        boolean anyoneIsPouncing = !POUNCING_PLAYERS.isEmpty();
         boolean anyoneIsReadyUp = !READY_UP_PLAYERS.isEmpty();
         boolean hasZones = !HealManager.getZones().isEmpty();
         boolean hasEndingHealZones = HealRenderer.hasEndingAuras();
-        boolean hasWind = !WindRenderer.BURSTS.isEmpty()
-                || net.sonflowers.jeecore.gene.nimbus.client.NimbusGustChargeRenderer.hasEffects();
-        boolean hasDryadElixirs = DryadElixirTrailRenderer.hasVisibleElixirs(level, localPlayer.getBoundingBox().inflate(130.0));
+        boolean hasWind = !WindRenderer.BURSTS.isEmpty();
         boolean hasExistingParticles = SmokeRenderer.hasParticles() || CloudRenderer.hasParticles()
-                || InfernalChargeVfxRenderer.hasBursts() || SmokeExitRenderer.hasParticles()
-                || DryadElixirTrailRenderer.hasParticles() || TerragolemBurstRenderer.hasBursts()
-                || InfernalAerialChargeRenderer.isActive() || InfernalAerialChargeRenderer.hasImpactEffects()
+                || SmokeExitRenderer.hasParticles()
+                || TerragolemBurstRenderer.hasBursts()
                 || RootSnareRenderer.hasEffects();
 
-        if (!anyoneIsBeaming && !hasZones && !hasEndingHealZones && !hasWind && !anyoneIsRaging
-                && !anyoneIsSmoking && !anyoneIsClouded && !anyoneIsPouncing
-                && !hasDryadElixirs && !hasExistingParticles && !anyoneIsReadyUp) return;
+        if (!anyoneIsBeaming && !hasZones && !hasEndingHealZones && !hasWind
+                && !anyoneIsSmoking && !anyoneIsClouded
+                && !hasExistingParticles && !anyoneIsReadyUp) return;
 
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         double gameTime = level.getGameTime() + partialTick;
@@ -364,8 +374,10 @@ public class BeamRenderer {
         RenderSystem.depthMask(false);
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
 
-        renderHealDecalPass(matrix, camera, gameTime, HealRenderer.getInnerRingTexture(), true);
-        renderHealDecalPass(matrix, camera, gameTime, HealRenderer.getOuterRingTexture(), false);
+        renderHealDecalPass(matrix, camera, gameTime, HealRenderer.DecalLayer.INNER);
+        renderHealDecalPass(matrix, camera, gameTime, HealRenderer.DecalLayer.MAIN);
+        renderHealColumnPass(matrix, camera, gameTime);
+        if (hasZones || hasEndingHealZones) renderHealMotePass(matrix, camera, gameTime);
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
@@ -375,22 +387,13 @@ public class BeamRenderer {
         for (Player entityPlayer : BEAMING_PLAYERS) {
             int holdColor = TerragolemReadyUpRenderer.getHoldBeamColor(entityPlayer.getUUID());
             if (holdColor >= 0) {
-                // Terragolem right-button press hold: color ramps with hold time, range from
-                // charged segments.
-                renderHoldBeam(entityPlayer, buffer, matrix, partialTick, gameTime, holdColor,
-                        TerragolemReadyUpRenderer.getHoldBeamRange(entityPlayer.getUUID()));
+                renderHoldBeam(entityPlayer, buffer, matrix, partialTick, gameTime, holdColor);
             } else {
                 renderBeam(entityPlayer, buffer, matrix, partialTick, gameTime);
             }
         }
-        for (Player entityPlayer : RAGING_PLAYERS) {
-            RageRenderer.spawnParticles(entityPlayer);
-        }
         for (Player entityPlayer : SMOKING_PLAYERS) {
             SmokeRenderer.spawnParticles(entityPlayer);
-        }
-        for (Player entityPlayer : POUNCING_PLAYERS) {
-            SmokeRenderer.spawnPounceParticles(entityPlayer);
         }
         for (Player entityPlayer : READY_UP_PLAYERS) {
             // First-person culling: don't draw the cube around the local player's own head.
@@ -401,24 +404,12 @@ public class BeamRenderer {
             CloudRenderer.spawnParticles(entityPlayer);
         }
 
-        for (var entry : HealManager.getZones().entrySet()) {
-            Vec3 visualPos = new Vec3(entry.getKey().getX() + 0.5, entry.getKey().getY(), entry.getKey().getZ() + 0.5);
-            if (visualPos.closerThan(camera, 130.0)) {
-                HealRenderer.renderHealAura(visualPos, entry.getValue(), buffer, matrix, camera, gameTime);
-            }
-        }
-
-        HealRenderer.renderEndingAuras(buffer, matrix, camera, gameTime);
-
         for (WindRenderer.ActiveBurst burst : WindRenderer.BURSTS) {
             if (burst.pos.closerThan(camera, 130.0)) {
                 WindRenderer.render(burst, buffer, matrix, gameTime);
             }
         }
 
-        net.sonflowers.jeecore.gene.nimbus.client.NimbusGustChargeRenderer.render(buffer, matrix, camera, gameTime, partialTick);
-        DryadElixirTrailRenderer.render(level, camera, buffer, matrix, gameTime);
-        InfernalChargeVfxRenderer.render(buffer, matrix, gameTime);
         TerragolemBurstRenderer.render(buffer, matrix, gameTime);
 
         MeshData meshData = buffer.build();
@@ -429,15 +420,13 @@ public class BeamRenderer {
         // Smoke exit owns separate tessellator buffers and changes blending. Finish the shared beam
         // mesh before starting those passes.
         SmokeExitRenderer.render(matrix, gameTime);
-        RageRenderer.render(poseStack, camera, partialTick);
-        SmokeRenderer.render(poseStack, camera, partialTick);
-        InfernalAerialChargeRenderer.render(poseStack, camera, partialTick);
+        SmokeRenderer.render(poseStack, camera, partialTick, event.getProjectionMatrix());
         RootSnareRenderer.render(poseStack, camera, partialTick);
-        CloudRenderer.render(poseStack, camera, partialTick);
+        CloudRenderer.render(poseStack, camera, partialTick, event.getProjectionMatrix());
 
-        // Terragolem impact/muzzle smoke needs standard alpha blending; rendering it in the
+        // Terragolem impact smoke needs standard alpha blending; rendering it in the
         // additive beam pass would make the dark quads effectively invisible.
-        if (TerragolemBurstRenderer.hasBursts() || InfernalChargeVfxRenderer.hasBursts()) {
+        if (TerragolemBurstRenderer.hasBursts()) {
             RenderSystem.disableCull();
             RenderSystem.enableBlend();
             RenderSystem.enableDepthTest();
@@ -447,7 +436,6 @@ public class BeamRenderer {
             BufferBuilder smokeBuffer = tesselator.begin(
                     VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             TerragolemBurstRenderer.renderSmoke(smokeBuffer, matrix, camera, gameTime);
-            InfernalChargeVfxRenderer.renderHeadSmoke(smokeBuffer, matrix);
             MeshData smokeMesh = smokeBuffer.build();
             if (smokeMesh != null) {
                 BufferUploader.drawWithShader(smokeMesh);
@@ -462,9 +450,9 @@ public class BeamRenderer {
         poseStack.popPose();
     }
 
-    private static void renderHealDecalPass(Matrix4f matrix, Vec3 camera, double gameTime, ResourceLocation texture, boolean innerTexture) {
+    private static void renderHealDecalPass(Matrix4f matrix, Vec3 camera, double gameTime, HealRenderer.DecalLayer layer) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.setShaderTexture(0, layer.texture());
 
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -472,16 +460,36 @@ public class BeamRenderer {
         for (var entry : HealManager.getZones().entrySet()) {
             Vec3 visualPos = new Vec3(entry.getKey().getX() + 0.5, entry.getKey().getY(), entry.getKey().getZ() + 0.5);
             if (visualPos.closerThan(camera, 130.0)) {
-                HealRenderer.renderHealAuraDecals(visualPos, entry.getValue(), buffer, matrix, gameTime, innerTexture);
+                HealRenderer.renderHealAuraDecals(visualPos, entry.getValue(), buffer, matrix, gameTime, layer);
             }
         }
 
-        HealRenderer.renderEndingAuraDecals(buffer, matrix, camera, gameTime, innerTexture);
+        HealRenderer.renderEndingAuraDecals(buffer, matrix, camera, gameTime, layer);
 
         MeshData meshData = buffer.build();
         if (meshData != null) {
             BufferUploader.drawWithShader(meshData);
         }
+    }
+
+    private static void renderHealColumnPass(Matrix4f matrix, Vec3 camera, double gameTime) {
+        RenderSystem.setShader(DryadHealSpriteShader::get);
+        RenderSystem.setShaderTexture(0, HealRenderer.getColumnTexture());
+        Minecraft.getInstance().getTextureManager().getTexture(HealRenderer.getColumnTexture()).setFilter(false, false);
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        HealRenderer.renderAuraColumns(HealManager.getZones(), buffer, matrix, camera, gameTime);
+        MeshData mesh = buffer.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    private static void renderHealMotePass(Matrix4f matrix, Vec3 camera, double gameTime) {
+        RenderSystem.setShader(DryadHealSpriteShader::get);
+        RenderSystem.setShaderTexture(0, HealRenderer.getMoteTexture());
+        Minecraft.getInstance().getTextureManager().getTexture(HealRenderer.getMoteTexture()).setFilter(false, false);
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        HealRenderer.renderAuraMotes(HealManager.getZones(), buffer, matrix, camera, gameTime);
+        MeshData mesh = buffer.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
     private static boolean isLocalPlayerInHealZone(Minecraft mc) {
@@ -551,26 +559,15 @@ public class BeamRenderer {
     }
 
     private static void renderHoldBeam(net.minecraft.world.entity.player.Player player, BufferBuilder buffer,
-                                       Matrix4f matrix, float partialTick, double gameTime, int rgb, double range) {
-        Vec3 start = player.getEyePosition(partialTick).add(0, -0.05, 0);
+                                       Matrix4f matrix, float partialTick, double gameTime, int rgb) {
+        Vec3 eyes = player.getEyePosition(partialTick);
+        Vec3 start = eyes.add(0, -0.05, 0);
         Vec3 lookAngle = player.getViewVector(partialTick);
-        Vec3 maxEndPos = start.add(lookAngle.scale(range));
+        Vec3 maxEndPos = eyes.add(lookAngle.scale(BeamManager.HELD_BEAM_RANGE));
 
         BlockHitResult blockHit = player.level().clip(new ClipContext(
-                start, maxEndPos, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-        double distanceToTarget = blockHit.getLocation().distanceTo(start);
-
-        AABB searchBox = player.getBoundingBox().expandTowards(lookAngle.scale(range)).inflate(1.0D);
-        EntityHitResult entityHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
-                player.level(), player, start, maxEndPos, searchBox,
-                (target) -> !target.isSpectator() && target.isPickable() && target != player);
-
-        if (entityHit != null) {
-            double distToEntity = entityHit.getLocation().distanceTo(start);
-            if (distToEntity < distanceToTarget) distanceToTarget = distToEntity;
-        }
-
-        Vec3 actualEnd = start.add(lookAngle.scale(distanceToTarget));
+                eyes, maxEndPos, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+        Vec3 actualEnd = blockHit.getLocation();
         int huePulse = (int) (Math.sin(gameTime * 0.8) * 30);
         int segments = 32;
 

@@ -1,7 +1,6 @@
 package net.sonflowers.jeecore.gene.terragolem.network;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -54,6 +53,8 @@ public record TerragolemBeamBurstPayload(UUID playerUUID, int segments, double e
             if (ctx.flow().getReceptionSide().isClient()) {
                 TerragolemBurstRenderer.addBurst(payload.playerUUID(), payload.segments(),
                         payload.endX(), payload.endY(), payload.endZ(), payload.impact());
+                net.sonflowers.jeecore.gene.terragolem.client.TerragolemReadyUpRenderer
+                        .onBurstFired(payload.playerUUID(), payload.segments());
             }
         });
     }

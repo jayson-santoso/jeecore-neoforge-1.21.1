@@ -1,40 +1,54 @@
 package net.sonflowers.jeecore.gene.nimbus.client;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
+import net.sonflowers.jeecore.gene.nimbus.NimbusGustRingAnimation;
 import net.sonflowers.jeecore.gene.nimbus.server.NimbusGustManager;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Renders client additive charge ribbons in the same effect pass as the released gust.
- */
+/** Three translucent square hoops, each assembled from four animated wind-streak sprites. */
+@EventBusSubscriber(modid = JeeCore.MOD_ID, value = Dist.CLIENT)
 public final class NimbusGustChargeRenderer {
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID,
+            "textures/effect/nimbus_gust_ring.png");
     private static final Map<Integer, Charge> CHARGES = new HashMap<>();
     private static ClientLevel level;
-
+    private record Face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int alphaA, int alphaB, int alphaC, int alphaD,
+                        double distance, int frame) {}
     private static final class Charge {
         final long started;
         double ended = -1;
         float endProgress;
         Charge(long started) { this.started = started; }
     }
-
     private NimbusGustChargeRenderer() {}
 
     public static void setCharging(int entityId, boolean active, long started) {
         prune();
         if (level == null) return;
         if (active) {
-            CHARGES.put(entityId, new Charge(started));
+            Charge current = CHARGES.get(entityId);
+            if (current == null || current.started != started || current.ended >= 0)
+                CHARGES.put(entityId, new Charge(started));
         } else {
             Charge charge = CHARGES.get(entityId);
             if (charge != null && charge.ended < 0) {
@@ -43,7 +57,6 @@ public final class NimbusGustChargeRenderer {
             }
         }
     }
-
     public static void clear() { CHARGES.clear(); level = null; }
 
     private static void prune() {
@@ -59,106 +72,115 @@ public final class NimbusGustChargeRenderer {
                     || current.getGameTime() - charge.started > NimbusGustManager.CHARGE_TICKS + 10;
         });
     }
-
-    public static boolean hasEffects() { prune(); return !CHARGES.isEmpty(); }
-
     private static float progress(Charge charge, double now) {
-        return Mth.clamp((float) ((now - charge.started) / NimbusGustManager.CHARGE_TICKS), 0, 1);
+        return Mth.clamp((float)((now - charge.started) / NimbusGustManager.CHARGE_TICKS), 0, 1);
+    }
+    @SubscribeEvent public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) clear();
     }
 
-    public static void render(BufferBuilder buffer, Matrix4f matrix, Vec3 camera, double now, float partialTick) {
+    @SubscribeEvent public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         prune();
-        if (level == null) return;
+        if (level == null || CHARGES.isEmpty()) return;
         var mc = Minecraft.getInstance();
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        double now = level.getGameTime() + partial;
+        Vec3 camera = event.getCamera().getPosition();
+        var faces = new ArrayList<Face>();
+        var overlays = new ArrayList<Face>();
         for (var entry : CHARGES.entrySet()) {
             if (!(level.getEntity(entry.getKey()) instanceof Player player)) continue;
-            Vec3 origin = player.getPosition(partialTick);
-            if (!origin.closerThan(camera, 130)) continue;
+            Vec3 feet = player.getPosition(partial);
+            if (!feet.closerThan(camera, 130)) continue;
             Charge state = entry.getValue();
             float charge = state.ended < 0 ? progress(state, now) : state.endProgress;
-            float exit = state.ended < 0 ? 0 : Mth.clamp((float) (now - state.ended) / 5, 0, 1);
-            float age = (float) (now - state.started);
+            float exit = state.ended < 0 ? 0 : Mth.clamp((float)(now - state.ended) / 5, 0, 1);
             boolean firstPerson = player == mc.player && mc.options.getCameraType().isFirstPerson();
-            int bands = 5;
-            for (int band = 0; band < bands; band++) {
-                float ringAge = age - Math.max(0, band - 2) * 6;
-                if (ringAge <= 0) continue;
-                float enter = Mth.clamp(ringAge / 6, 0, 1);
-                enter = enter * enter * (3 - 2 * enter);
-                float fade = enter * (1 - exit);
-                float widthVariation = 0.50f + 1.05f * (0.5f + 0.5f * Mth.sin(band * 2.3f + 0.4f));
-                float width = (0.025f + charge * 0.045f) * widthVariation
-                        * Mth.lerp(enter, 0.15f, 1) * (0.95f + 0.05f * Mth.sin(age * 0.25f + band));
-                float rotation = (age * (0.13f + band * 0.023f) + age * age * 0.004f)
-                        * (band % 2 == 0 ? 1 : -1) + band * 1.7f;
-                float tiltX = (band % 2 == 0 ? 1 : -1) * (0.18f + band * 0.065f)
-                        + Mth.sin(age * 0.23f + band * 2) * charge * 0.14f;
-                float tiltZ = Mth.sin(band * 2.1f + 0.7f) * 0.35f
-                        + Mth.cos(age * 0.19f + band) * charge * 0.12f;
-                float size = (0.53f + band * 0.025f) * Mth.lerp(enter, 0.65f, 1) + exit * 0.35f;
-                // Flatten only the 3D depth; preserve the square footprint and ribbon width.
-                float halfHeight = (0.015625f + band * 0.00390625f) * Mth.lerp(enter, 0.2f, 1);
-                Vec3 depth = new Vec3(-Mth.cos(tiltX) * Mth.sin(tiltZ),
-                        Mth.cos(tiltX) * Mth.cos(tiltZ), Mth.sin(tiltX)).scale(halfHeight);
-                Vec3 center = origin.add(0, 0.25f + band * 0.30f, 0);
-                // Four straight sides retain crisp square corners, with independent tilted ring
-                // planes.
-                for (int segment = 0; segment < 32; segment++) {
-                    float t0 = segment / 32f;
-                    float t1 = (segment + 1) / 32f;
-                    Vec3 outer0 = squarePoint(center, t0, size + width, rotation, tiltX, tiltZ);
-                    Vec3 outer1 = squarePoint(center, t1, size + width, rotation, tiltX, tiltZ);
-                    Vec3 inner0 = squarePoint(center, t0, size - width, rotation, tiltX, tiltZ);
-                    Vec3 inner1 = squarePoint(center, t1, size - width, rotation, tiltX, tiltZ);
-                    if (firstPerson && Math.max(Math.max(outer0.y, outer1.y), Math.max(inner0.y, inner1.y)) + Math.abs(depth.y) - origin.y > 1.05) continue;
-                    float shimmer = 0.55f + 0.45f * Mth.sin(t0 * Mth.TWO_PI - age * 0.35f + band);
-                    int alpha = (int) ((55 + 125 * charge) * fade * shimmer);
-                    extrudedBand(buffer, matrix, inner0, inner1, outer0, outer1, depth,
-                            (int) (alpha * sideFade(t0)), (int) (alpha * sideFade(t1)));
-                }
+            Vec3 center = feet.add(0, player.getBbHeight() * .52, 0);
+            for (int ring = 0; ring < NimbusGustRingAnimation.RINGS; ring++) {
+                var pose = NimbusGustRingAnimation.pose(ring, now - state.started, charge, exit,
+                        NimbusGustManager.CHARGE_TICKS);
+                if (pose.opacity() < .003) continue;
+                int frame = NimbusGustRingAnimation.frameAt(now, ring);
+                addFaces(faces, center, pose, feet, firstPerson, camera, 1, frame);
+                var halo = new NimbusGustRingAnimation.Pose(pose.radius() * 1.015,
+                        pose.halfHeight() * (1.8 + .45 * charge * charge),
+                        pose.rotation(), pose.tiltX(), pose.tiltZ(), pose.bob(), pose.opacity());
+                addFaces(overlays, center, halo, feet, firstPerson, camera,
+                        NimbusGustRingAnimation.glowStrength(charge), frame);
             }
+        }
+        if (faces.isEmpty()) return;
+        // Standard alpha preserves the PNG colors; sorting makes overlapping hoops readable.
+        faces.sort(Comparator.comparingDouble(Face::distance).reversed());
+        overlays.sort(Comparator.comparingDouble(Face::distance).reversed());
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(NimbusGustRingShader::get);
+        RenderSystem.setShaderTexture(0, TEXTURE);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        mc.getTextureManager().getTexture(TEXTURE).setFilter(false, false);
+        try {
+            Matrix4f matrix = event.getPoseStack().last().pose();
+            // The faint overlay follows the same animation; no separate central glow is drawn.
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+            RenderSystem.setShader(NimbusGustRingShader::get);
+            RenderSystem.setShaderTexture(0, TEXTURE);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            drawFaces(overlays, matrix, camera);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            drawFaces(faces, matrix, camera);
+        } finally {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
         }
     }
 
-    private static void extrudedBand(BufferBuilder buffer, Matrix4f matrix, Vec3 inner0, Vec3 inner1,
-                                     Vec3 outer0, Vec3 outer1, Vec3 depth, int alpha0, int alpha1) {
-        Vec3 it0 = inner0.add(depth), it1 = inner1.add(depth);
-        Vec3 ot0 = outer0.add(depth), ot1 = outer1.add(depth);
-        Vec3 ib0 = inner0.subtract(depth), ib1 = inner1.subtract(depth);
-        Vec3 ob0 = outer0.subtract(depth), ob1 = outer1.subtract(depth);
-        quad(buffer, matrix, it0, it1, ot1, ot0, alpha0, alpha1);
-        quad(buffer, matrix, ob0, ob1, ib1, ib0, (int) (alpha0 * 0.55f), (int) (alpha1 * 0.55f));
-        quad(buffer, matrix, ot0, ot1, ob1, ob0, (int) (alpha0 * 0.75f), (int) (alpha1 * 0.75f));
-        quad(buffer, matrix, ib0, ib1, it1, it0, (int) (alpha0 * 0.65f), (int) (alpha1 * 0.65f));
+    private static void addFaces(ArrayList<Face> faces, Vec3 center, NimbusGustRingAnimation.Pose pose,
+                                 Vec3 feet, boolean firstPerson, Vec3 camera, double opacityScale, int frame) {
+        for (int side = 0; side < NimbusGustRingAnimation.SIDES; side++) {
+            Vec3 a = corner(center, pose, side, true), b = corner(center, pose, side + 1, true);
+            Vec3 c = corner(center, pose, side + 1, false), d = corner(center, pose, side, false);
+            double distance = a.add(b).add(c).add(d).scale(.25).distanceToSqr(camera);
+            double opacity = pose.opacity() * opacityScale;
+            faces.add(new Face(a, b, c, d, alpha(a, feet, opacity, firstPerson),
+                    alpha(b, feet, opacity, firstPerson), alpha(c, feet, opacity, firstPerson),
+                    alpha(d, feet, opacity, firstPerson), distance, frame));
+        }
     }
 
-    private static void quad(BufferBuilder buffer, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int alpha0, int alpha1) {
-        vertex(buffer, matrix, a, alpha0);
-        vertex(buffer, matrix, b, alpha1);
-        vertex(buffer, matrix, c, alpha1);
-        vertex(buffer, matrix, d, alpha0);
+    private static void drawFaces(ArrayList<Face> faces, Matrix4f matrix, Vec3 camera) {
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (Face face : faces) {
+            float minV = NimbusGustRingAnimation.minV(face.frame), maxV = NimbusGustRingAnimation.maxV(face.frame);
+            vertex(buffer, matrix, face.a.subtract(camera), 0, minV, face.alphaA);
+            vertex(buffer, matrix, face.b.subtract(camera), 1, minV, face.alphaB);
+            vertex(buffer, matrix, face.c.subtract(camera), 1, maxV, face.alphaC);
+            vertex(buffer, matrix, face.d.subtract(camera), 0, maxV, face.alphaD);
+        }
+        MeshData mesh = buffer.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
-    private static float sideFade(float t) {
-        // Fade each side slightly toward both corners, without breaking the square silhouette.
-        float side = (t * 4) % 1;
-        return 0.72f + 0.28f * Mth.sin(side * Mth.PI);
+    private static Vec3 corner(Vec3 center, NimbusGustRingAnimation.Pose pose, int index, boolean top) {
+        var point = NimbusGustRingAnimation.corner(pose, index, top);
+        return center.add(point.x(), point.y(), point.z());
     }
-
-    private static Vec3 squarePoint(Vec3 center, float t, float size, float yaw, float tiltX, float tiltZ) {
-        float perimeter = (t * 4) % 4;
-        int side = (int) perimeter;
-        float u = perimeter - side;
-        float x = switch (side) { case 0 -> -1 + 2 * u; case 1 -> 1; case 2 -> 1 - 2 * u; default -> -1; };
-        float z = switch (side) { case 0 -> -1; case 1 -> -1 + 2 * u; case 2 -> 1; default -> 1 - 2 * u; };
-        float rx = (x * Mth.cos(yaw) - z * Mth.sin(yaw)) * size;
-        float rz = (x * Mth.sin(yaw) + z * Mth.cos(yaw)) * size;
-        float y = -rz * Mth.sin(tiltX);
-        return center.add(rx * Mth.cos(tiltZ) - y * Mth.sin(tiltZ),
-                rx * Mth.sin(tiltZ) + y * Mth.cos(tiltZ), rz * Mth.cos(tiltX));
+    private static int alpha(Vec3 point, Vec3 feet, double opacity, boolean firstPerson) {
+        double viewFade = firstPerson ? Math.clamp((1.4 - (point.y - feet.y)) / .45, 0, 1) : 1;
+        return (int)(255 * opacity * viewFade);
     }
-
-    private static void vertex(BufferBuilder buffer, Matrix4f matrix, Vec3 point, int alpha) {
-        buffer.addVertex(matrix, (float) point.x, (float) point.y, (float) point.z).setColor(225, 247, 255, alpha);
+    private static void vertex(BufferBuilder buffer, Matrix4f matrix, Vec3 point, float u, float v, int alpha) {
+        buffer.addVertex(matrix, (float)point.x, (float)point.y, (float)point.z)
+                .setUv(u, v).setColor(255, 255, 255, alpha);
     }
 }

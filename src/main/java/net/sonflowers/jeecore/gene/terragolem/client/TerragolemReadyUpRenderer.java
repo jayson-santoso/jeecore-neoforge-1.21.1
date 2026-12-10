@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.sonflowers.jeecore.gene.nimbus.client.WindRenderer;
 import org.joml.Matrix4f;
 
 import java.util.Map;
@@ -19,8 +20,7 @@ public class TerragolemReadyUpRenderer {
 
     // Player UUID to client level game time at which the ready-up started (from state payload).
     private static final Map<UUID, Long> READY_UP_STARTS = new ConcurrentHashMap<>();
-    // Player UUID to frozen charge of a flare held after right-button press, rendered until
-    // right-button release.
+    // Player UUID to the flare strength used by the sustained beam.
     private static final Map<UUID, Float> HELD_CHARGES = new ConcurrentHashMap<>();
     // Player UUID to client level game time when the hold started (drives beam color ramp).
     private static final Map<UUID, Long> HELD_STARTS = new ConcurrentHashMap<>();
@@ -59,20 +59,26 @@ public class TerragolemReadyUpRenderer {
     }
 
     public static void resetAll() {
-        for (UUID id : HELD_CHARGES.keySet()) {
-            net.sonflowers.jeecore.core.server.BeamManager.setBeamingClient(id, false);
-        }
+        net.sonflowers.jeecore.core.server.BeamManager.resetClientBeams();
         READY_UP_STARTS.clear();
         HELD_CHARGES.clear();
         HELD_STARTS.clear();
         resetLocalEffects();
     }
 
-    public static void startAftermathTicks(int ticks, float chargeAtRelease) {
+    private static void startAftermathTicks(int ticks, float chargeAtRelease) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         aftermathFovCharge = chargeAtRelease;
         aftermathEndTime = mc.level.getGameTime() + ticks;
+    }
+
+    public static void onBurstFired(UUID playerUUID, int segments) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !player.getUUID().equals(playerUUID)) return;
+        startAftermathTicks(30, segments / 6f);
+        float shake = segments <= 2 ? 0.25f : segments <= 4 ? 0.45f : 0.7f;
+        WindRenderer.screenShakeIntensity = Math.max(WindRenderer.screenShakeIntensity, shake);
     }
 
     // Called from TerragolemBigStunPayload when the ready-up times out.
@@ -107,13 +113,20 @@ public class TerragolemReadyUpRenderer {
     }
 
     public static void setHeld(UUID playerUUID, boolean held, float charge) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean local = mc.player != null && mc.player.getUUID().equals(playerUUID);
         if (held) {
-            HELD_CHARGES.put(playerUUID, charge);
-            Minecraft mc = Minecraft.getInstance();
-            HELD_STARTS.put(playerUUID, mc.level != null ? mc.level.getGameTime() : 0);
+            if (HELD_CHARGES.put(playerUUID, charge) == null) {
+                HELD_STARTS.put(playerUUID, mc.level != null ? mc.level.getGameTime() : 0);
+                if (local) {
+                    whiteFlashIntensity = 1.0f;
+                    WindRenderer.screenShakeIntensity = Math.max(WindRenderer.screenShakeIntensity, 0.35f);
+                }
+            }
         } else {
-            HELD_CHARGES.remove(playerUUID);
+            Float previousCharge = HELD_CHARGES.remove(playerUUID);
             HELD_STARTS.remove(playerUUID);
+            if (local && previousCharge != null) startAftermathTicks(40, previousCharge);
         }
     }
 
@@ -157,25 +170,15 @@ public class TerragolemReadyUpRenderer {
         return 0xFF0000 | (g << 8) | b;
     }
 
-    /**
-     * Returns beam range in blocks from frozen charge; an absent hold defaults to 30 blocks.
-     */
-    public static double getHoldBeamRange(UUID playerUUID) {
-        Float charge = HELD_CHARGES.get(playerUUID);
-        if (charge == null) return 30.0;
-        int segments = Math.min(6, (int) (charge * 6));
-        return switch (segments) {
-            case 4 -> 30.0;
-            case 5 -> 40.0;
-            case 6 -> 50.0;
-            default -> 20.0;
-        };
-    }
-
-    // True while the post-release stun (after LEFT or right-button release) keeps the FOV low.
+    // True while the post-release stun keeps the FOV low.
     public static boolean isAftermathActive() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level != null && aftermathEndTime >= 0 && mc.level.getGameTime() < aftermathEndTime;
+    }
+
+    public static boolean isBigStunActive() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getGameTime() < bigStunEndTime;
     }
 
     public static boolean isFlareVisible(UUID playerUUID) {
@@ -211,7 +214,7 @@ public class TerragolemReadyUpRenderer {
         return (float) (Math.sin(gameTime * 0.35) * 0.5 + 0.5);
     }
 
-    public static float getFovMultiplier() {
+    public static float getFovMultiplier(float steps) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null) return 1.0f;
         UUID uuid = mc.player.getUUID();
@@ -243,7 +246,7 @@ public class TerragolemReadyUpRenderer {
             target = 0.0f;
         }
         float speed = (localReadyUp || localHeld || aftermath || bigStun) ? 0.12f : 0.2f;
-        fovOffset += (target - fovOffset) * speed;
+        fovOffset += (target - fovOffset) * (1 - (float) Math.pow(1 - speed, steps));
         if (target == 0.0f && Math.abs(fovOffset) < 0.001f) {
             fovOffset = 0.0f;
         }

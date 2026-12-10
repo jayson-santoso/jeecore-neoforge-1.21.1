@@ -23,6 +23,19 @@ sourceSets.main.resources {
 }
 
 repositories {
+    def localDevLaunchRepository = layout.projectDirectory.dir('.gradle/neoforge/maven')
+    if (localDevLaunchRepository.file('net/neoforged/DevLaunch/1.0.2/DevLaunch-1.0.2.jar').asFile.isFile()) {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Local DevLaunch recovery'
+                    url = localDevLaunchRepository.asFile
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeVersion('net.neoforged', 'DevLaunch', '1.0.2') }
+        }
+    }
     maven {
         name = "C4's Maven"
         url = "https://maven.theillusivec4.top/"
@@ -101,6 +114,18 @@ neoForge {
 // Keep development-only runtime dependencies separate from published dependencies.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+}
+
+// Allow a version-matched userdev config from the NeoForge archive when Maven is unreachable.
+def localUserdevConfig = layout.projectDirectory.file(".gradle/neoforge/neoforge-${neo_version}-moddev-config.json").asFile
+if (localUserdevConfig.isFile()) {
+    def localUserdevDependency = dependencies.create(files(localUserdevConfig))
+    configurations.matching { it.name == 'neoForgeConfigOnly' }.configureEach {
+        withDependencies { configDependencies ->
+            configDependencies.clear()
+            configDependencies.add(localUserdevDependency)
+        }
+    }
 }
 
 // Expand mod metadata placeholders from gradle.properties during resource generation.

@@ -1,0 +1,61 @@
+{
+  "terragolem.primary_ignite": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_charge",
+    "sounds": ["jeecore:terragolem/primary_ignite"]
+  },
+  "terragolem.primary_charge": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_charge",
+    "sounds": ["jeecore:terragolem/primary_charge"]
+  },
+  "terragolem.primary_charge_layer": {
+    "sounds": [
+      {
+        "name": "jeecore:terragolem/primary_charge_layer",
+        "pitch": 1.0
+      }
+    ]
+  },
+  "terragolem.primary_critical": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_critical",
+    "sounds": ["jeecore:terragolem/primary_critical"]
+  },
+  "terragolem.primary_timeout": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_timeout",
+    "sounds": ["jeecore:terragolem/primary_timeout"]
+  },
+  "terragolem.primary_blast": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_blast",
+    "sounds": [
+      "jeecore:terragolem/primary_blast_1",
+      "jeecore:terragolem/primary_blast_2",
+      "jeecore:terragolem/primary_blast_3"
+    ]
+  },
+  "terragolem.primary_heavy_blast": {
+    "subtitle": "subtitles.jeecore.terragolem.primary_blast",
+    "sounds": [
+      "jeecore:terragolem/primary_heavy_blast_1",
+      "jeecore:terragolem/primary_heavy_blast_2"
+    ]
+  },
+  "terragolem.primary_blast_echo": {
+    "sounds": ["jeecore:terragolem/primary_blast_echo"]
+  },
+  "terragolem.secondary_beam_start": {
+    "subtitle": "subtitles.jeecore.terragolem.secondary_beam",
+    "sounds": [{"name": "jeecore:terragolem/secondary_beam_start", "preload": true}]
+  },
+  "terragolem.secondary_beam_loop_1": {
+    "sounds": [{"name": "jeecore:terragolem/secondary_beam_loop_1", "preload": true}]
+  },
+  "terragolem.secondary_beam_loop_2": {
+    "sounds": [{"name": "jeecore:terragolem/secondary_beam_loop_2", "preload": true}]
+  },
+  "terragolem.secondary_beam_release": {
+    "subtitle": "subtitles.jeecore.terragolem.secondary_beam_release",
+    "sounds": [
+      "jeecore:terragolem/secondary_beam_release_1",
+      "jeecore:terragolem/secondary_beam_release_2"
+    ]
+  }
+}

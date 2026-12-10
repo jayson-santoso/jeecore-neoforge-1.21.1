@@ -6,6 +6,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
+import net.sonflowers.jeecore.gene.infernal.network.RageEndPayload;
 import net.sonflowers.jeecore.gene.infernal.network.RagePayload;
 import net.sonflowers.jeecore.gene.infernal.network.RageVisualStatePayload;
 
@@ -26,16 +27,29 @@ public class RageManager {
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         // Sync all currently raging players to the newly joined player.
         if (event.getEntity() instanceof ServerPlayer sp) {
-            for (Map.Entry<UUID, Long> entry : RAGING_PLAYERS.entrySet()) {
-                if (isRaging(entry.getKey())) {
-                    int remainingSeconds = entry.getValue() == Long.MAX_VALUE
-                            ? 0
-                            : (int) (getRemainingMillis(entry.getKey()) / 1000);
-                    PacketDistributor.sendToPlayer(sp, new RagePayload(entry.getKey(), remainingSeconds));
-                    PacketDistributor.sendToPlayer(sp, new RageVisualStatePayload(entry.getKey(), getRagePercent(entry.getKey())));
-                }
+            for (UUID target : RAGING_PLAYERS.keySet()) {
+                if (isRaging(target)) syncActiveRage(sp, target);
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
+            UUID uuid = target.getUUID();
+            if (isRaging(uuid)) {
+                syncActiveRage(observer, uuid);
+            } else {
+                PacketDistributor.sendToPlayer(observer, new RageEndPayload(uuid));
+            }
+        }
+    }
+
+    private static void syncActiveRage(ServerPlayer observer, UUID target) {
+        long remaining = getRemainingMillis(target);
+        int seconds = remaining == Long.MAX_VALUE ? 0 : Math.max(1, (int) (remaining / 1000));
+        PacketDistributor.sendToPlayer(observer, new RagePayload(target, seconds, false));
+        PacketDistributor.sendToPlayer(observer, new RageVisualStatePayload(target, getRagePercent(target)));
     }
 
     public static void startRage(UUID uuid, int durationSeconds) {

@@ -11,28 +11,32 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
+import net.sonflowers.jeecore.core.registry.ModSounds;
+import net.sonflowers.jeecore.gene.terragolem.network.TerragolemImpactShakePayload;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Schedules server Terragolem sound cues, movement cadence, and delayed echoes.
+ * Plays Terragolem sound cues and manages footstep cadence.
  */
 @EventBusSubscriber(modid = JeeCore.MOD_ID)
 public final class TerragolemSoundManager {
     private static final Map<UUID, Stride> STRIDES = new HashMap<>();
-    private static final Map<UUID, Echo> ECHOES = new HashMap<>();
+    private static final Set<UUID> SPRINT_JUMPS = new HashSet<>();
     private static class Stride {
         Vec3 previous;
         double distance;
         int ticks;
         Stride(Vec3 position) { previous = position; }
     }
-    private record Echo(ServerLevel level, Vec3 position, long start) {}
 
     public static void play(Player player, SoundEvent sound, float volume, float pitch) {
         if (player.level() instanceof ServerLevel level) playAt(level, player.position(), sound, volume, pitch);
@@ -42,18 +46,13 @@ public final class TerragolemSoundManager {
         level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    public static void burst(Player player, int segments) {
-        ECHOES.remove(player.getUUID());
-        float strength = segments / 6.0f;
-        if (segments < 5) {
-            play(player, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.7f + strength * 0.3f, 1.65f);
-            play(player, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.8f + strength * 0.3f, 1.8f);
-            return;
-        }
-        play(player, SoundEvents.WARDEN_SONIC_BOOM, 0.9f + strength * 0.7f, 1.05f - strength * 0.35f);
-        play(player, SoundEvents.MACE_SMASH_GROUND_HEAVY, 0.6f + strength * 0.65f, 0.75f - strength * 0.2f);
-        if (player.level() instanceof ServerLevel level) {
-            ECHOES.put(player.getUUID(), new Echo(level, player.position(), level.getGameTime()));
+    public static void burst(Player player, float charge) {
+        boolean heavy = charge >= 0.8f;
+        SoundEvent blast = heavy ? ModSounds.TERRAGOLEM_PRIMARY_HEAVY_BLAST.get() : ModSounds.TERRAGOLEM_PRIMARY_BLAST.get();
+        play(player, blast, 0.85f + charge * 0.55f, 1.0f);
+        if (heavy) {
+            play(player, ModSounds.TERRAGOLEM_PRIMARY_BLAST_ECHO.get(), 0.58f + (charge - 0.8f) * 1.2f,
+                    1.0f - (charge - 0.8f) * 0.3f);
         }
     }
 
@@ -61,19 +60,25 @@ public final class TerragolemSoundManager {
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID id = player.getUUID();
-        Echo echo = ECHOES.get(id);
-        if (echo != null) {
-            long age = echo.level.getGameTime() - echo.start;
-            if (player.level() != echo.level || !player.isAlive() || GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM) {
-                ECHOES.remove(id);
-            } else if (age == 5 || age == 11 || age == 18) {
-                float volume = age == 5 ? 0.55f : age == 11 ? 0.28f : 0.12f;
-                playAt(echo.level, echo.position, SoundEvents.WARDEN_SONIC_BOOM, volume, 0.7f);
-                if (age == 18) ECHOES.remove(id);
-            } else if (age > 18) ECHOES.remove(id);
-        }
         if (!player.isAlive() || GeneHelper.getPlayerGene(player) != Gene.TERRAGOLEM
-                || !player.isSprinting() || !player.onGround() || player.isPassenger() || player.isInWater()) {
+                || player.isPassenger() || player.isInWater()) {
+            STRIDES.remove(id);
+            SPRINT_JUMPS.remove(id);
+            return;
+        }
+        if (!player.onGround()) {
+            if (player.isSprinting() && player.getDeltaMovement().y > 0.1) SPRINT_JUMPS.add(id);
+            STRIDES.remove(id);
+            return;
+        }
+        boolean armored = TerraArmorManager.isAtFullSize(player);
+        boolean landedFromSprintJump = SPRINT_JUMPS.remove(id);
+        if (landedFromSprintJump) {
+            playFootstep(player, armored);
+            STRIDES.put(id, new Stride(player.position()));
+            return;
+        }
+        if (!armored && !player.isSprinting()) {
             STRIDES.remove(id);
             return;
         }
@@ -85,19 +90,41 @@ public final class TerragolemSoundManager {
         stride.distance += travelled;
         stride.ticks++;
         // Distance-driven cadence follows speed buffs without playing while stationary.
-        if (stride.distance >= 1.85 && stride.ticks >= 4 && travelled > 0.01) {
-            stride.distance %= 1.85;
+        double stepDistance = armored ? 1.7 : 1.85;
+        if (stride.distance >= stepDistance && stride.ticks >= 4 && travelled > 0.01) {
+            stride.distance %= stepDistance;
             stride.ticks = 0;
-            float variation = player.getRandom().nextFloat() * 0.08f;
+            playFootstep(player, armored);
+        }
+    }
+
+    private static void playFootstep(ServerPlayer player, boolean armored) {
+        float variation = player.getRandom().nextFloat() * 0.08f;
+        if (armored) {
+            play(player, SoundEvents.IRON_GOLEM_STEP, 1.15f, 0.52f + variation);
+            play(player, SoundEvents.DEEPSLATE_STEP, 0.9f, 0.58f + variation);
+            play(player, SoundEvents.NETHERITE_BLOCK_STEP, 0.6f, 0.48f + variation);
+            sendArmorStepShake(player);
+        } else {
             play(player, SoundEvents.IRON_GOLEM_STEP, 0.9f, 0.6f + variation);
             play(player, SoundEvents.DEEPSLATE_STEP, 0.7f, 0.65f + variation);
             play(player, SoundEvents.NETHERITE_BLOCK_STEP, 0.4f, 0.55f + variation);
         }
     }
 
+    private static void sendArmorStepShake(ServerPlayer source) {
+        double radius = 8.0;
+        for (ServerPlayer recipient : source.serverLevel().getPlayers(player ->
+                player.position().distanceToSqr(source.position()) <= radius * radius && !player.isSpectator())) {
+            double distance = recipient.position().distanceTo(source.position());
+            float strength = recipient == source ? 0.12f : (float) (0.075 * (1.0 - 0.45 * distance / radius));
+            PacketDistributor.sendToPlayer(recipient, new TerragolemImpactShakePayload(strength));
+        }
+    }
+
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         STRIDES.remove(event.getEntity().getUUID());
-        ECHOES.remove(event.getEntity().getUUID());
+        SPRINT_JUMPS.remove(event.getEntity().getUUID());
     }
 }

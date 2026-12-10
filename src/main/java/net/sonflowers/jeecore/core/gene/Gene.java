@@ -52,7 +52,7 @@ public enum Gene implements StringRepresentable {
         return switch (this) {
             case NIMBUS -> 200; // 10-second dash cooldown.
             case DRYAD -> 600; // 30 seconds for elixir toss.
-            case TERRAGOLEM -> 100; // 5 seconds, matching the ready-up window.
+            case TERRAGOLEM -> 100;
             default -> 0;
         };
     }
@@ -60,8 +60,8 @@ public enum Gene implements StringRepresentable {
     public int getSecondaryCooldown() {
         return switch (this) {
             case NIMBUS -> 110;
-            case INFERNAL -> 1; // Rage activation has no cooldown - gated by full rage bar.
             case DRYAD -> 300; // 15 seconds for root snare.
+            case TERRAGOLEM -> 200; // Sustained beam.
             default -> 0;
         };
     }

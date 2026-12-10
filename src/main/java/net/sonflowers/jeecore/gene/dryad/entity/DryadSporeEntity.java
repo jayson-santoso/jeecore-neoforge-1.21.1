@@ -41,10 +41,11 @@ public final class DryadSporeEntity extends Entity {
     public static final double GRAVITY = 0.04;
     public static final double AIR_DRAG = 0.99;
     public static final int OWNER_DELAY_TICKS = 30;
+    private static final long AIRBORNE = -1;
     private static final EntityDataAccessor<Long> SPAWN_TIME =
             SynchedEntityData.defineId(DryadSporeEntity.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Boolean> LANDED =
-            SynchedEntityData.defineId(DryadSporeEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> LANDED_AT =
+            SynchedEntityData.defineId(DryadSporeEntity.class, EntityDataSerializers.LONG);
     @Nullable private UUID ownerUUID;
     private boolean consumed;
     private boolean commandSpawned;
@@ -63,13 +64,17 @@ public final class DryadSporeEntity extends Entity {
         ownerUUID = owner.getUUID();
         this.commandSpawned = commandSpawned;
         entityData.set(SPAWN_TIME, level().getGameTime());
-        entityData.set(LANDED, false);
+        entityData.set(LANDED_AT, AIRBORNE);
         setPos(start);
         setDeltaMovement(velocity);
     }
 
     public boolean hasLanded() {
-        return entityData.get(LANDED);
+        return entityData.get(LANDED_AT) != AIRBORNE;
+    }
+
+    public float landingAge(float partialTick) {
+        return Math.max(0, level().getGameTime() - entityData.get(LANDED_AT) + partialTick);
     }
 
     @Nullable
@@ -90,7 +95,7 @@ public final class DryadSporeEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(SPAWN_TIME, 0L);
-        builder.define(LANDED, false);
+        builder.define(LANDED_AT, AIRBORNE);
     }
 
     @Override
@@ -116,7 +121,7 @@ public final class DryadSporeEntity extends Entity {
         }
         if (hasLanded() && !hasSupport(level)) {
             // Removing the floor lets the spore fall again; it cannot hover in midair.
-            entityData.set(LANDED, false);
+            entityData.set(LANDED_AT, AIRBORNE);
             setDeltaMovement(Vec3.ZERO);
         }
         if (!hasLanded()) tickFlight(level);
@@ -180,7 +185,7 @@ public final class DryadSporeEntity extends Entity {
             discard();
             return;
         }
-        entityData.set(LANDED, true);
+        entityData.set(LANDED_AT, level.getGameTime());
         setDeltaMovement(Vec3.ZERO);
         // Five particles total; use the actual supporting block without breaking it.
         level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.05, getZ(),

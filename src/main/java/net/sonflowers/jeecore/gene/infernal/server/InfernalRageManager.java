@@ -1,9 +1,6 @@
 package net.sonflowers.jeecore.gene.infernal.server;
 
-import net.sonflowers.jeecore.core.ability.AbilityHandler;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -68,18 +65,12 @@ public class InfernalRageManager {
         syncRageBar(player, data);
         syncRageVisual(player, 1.0f);
         if (player instanceof ServerPlayer sp) {
-            RagePayload payload = new RagePayload(player.getUUID(), 0);
+            RagePayload payload = new RagePayload(player.getUUID(), 0, true);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, payload);
         }
 
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0f, 1.0f);
-        if (player.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0, player.getZ(),
-                    1, 0.0, 0.0, 0.0, 0.0);
-        }
-
-        AbilityHandler.setSecondaryCooldown(player);
     }
 
     public static void tick(Player player) {

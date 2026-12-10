@@ -6,6 +6,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.sonflowers.jeecore.JeeCore;
+import net.sonflowers.jeecore.gene.terragolem.client.TerragolemBeamSounds;
 import net.sonflowers.jeecore.gene.terragolem.client.TerragolemReadyUpRenderer;
 
 import java.util.UUID;
@@ -43,6 +44,7 @@ public record TerragolemReadyUpStatePayload(UUID playerUUID, boolean active) imp
         ctx.enqueueWork(() -> {
             if (ctx.flow().getReceptionSide().isClient()) {
                 TerragolemReadyUpRenderer.setReadyUp(payload.playerUUID(), payload.active());
+                if (!payload.active()) TerragolemBeamSounds.stopChargeLayer(payload.playerUUID());
             }
         });
     }

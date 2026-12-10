@@ -48,9 +48,7 @@ public record IgnitionChargeVisualStatePayload(UUID playerUUID, boolean armed, i
     public static void handle(IgnitionChargeVisualStatePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> InfernalChargeVfxRenderer.setRemoteArmedState(
                 payload.playerUUID(),
-                payload.armed(),
-                payload.timer(),
-                payload.maxTimer()
+                payload.armed()
         ));
     }
 }

@@ -31,14 +31,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @EventBusSubscriber(modid = JeeCore.MOD_ID)
 public class BeamManager {
-    // Tracks beaming state on both client and server.
+    public static final double HELD_BEAM_RANGE = 30.0;
+    private static final double HELD_BEAM_HIT_PADDING = 0.5;
+    // Keep timestamps off the client mirror, including in single player.
     private static final Map<UUID, Long> BEAMING_PLAYERS = new ConcurrentHashMap<>();
-    // Optional per-player beam range override (server-side hit logic); defaults to 30.
-    private static final Map<UUID, Double> BEAM_RANGES = new ConcurrentHashMap<>();
-
-    public static void setBeamRange(Player player, double range) {
-        BEAM_RANGES.put(player.getUUID(), range);
-    }
+    private static final Set<UUID> CLIENT_BEAMING_PLAYERS = ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Pre event) {
@@ -73,35 +70,28 @@ public class BeamManager {
     private static void applyBeamHit(Player player) {
         Vec3 start = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0F);
-        double range = BEAM_RANGES.getOrDefault(player.getUUID(), 30.0);
-        Vec3 beamOffset = look.scale(range);
-        Vec3 end = start.add(beamOffset);
+        Vec3 end = start.add(look.scale(HELD_BEAM_RANGE));
 
-        Long startTime = BEAMING_PLAYERS.get(player.getUUID());
-        long elapsedTicks= player.level().getGameTime() - startTime;
-
-        // Flat ~1 damage for the first 2 seconds, linear ramp to 5 at 6 seconds, then constant.
-        float damage;
-        if (elapsedTicks <= 40) damage = 1.0F;
-        else if (elapsedTicks >= 120) damage = 5.0F;
-        else damage = 1.0F + (elapsedTicks - 40) * (4.0F / 80.0F);
+        long elapsedTicks = getBeamingElapsedTicks(player);
 
         BlockHitResult blockHit = player.level().clip(
                 new ClipContext(start, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-        Vec3 actualEnd = blockHit.getLocation();
         if (GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM && elapsedTicks % 8 == 0) {
             spawnBlockImpactSmoke(player, blockHit);
         }
 
-        AABB area = player.getBoundingBox().expandTowards(beamOffset).inflate(1.0D);
-        for (LivingEntity target : player.level().getEntitiesOfClass(
-                LivingEntity.class, area, target -> target != player && target.isPickable())) {
-            if (target.getBoundingBox().inflate(0.5D).clip(start, actualEnd).isPresent()) {
-                Vec3 pushVector = look.scale(0.04);
-                target.setDeltaMovement(target.getDeltaMovement().add(pushVector.x, pushVector.y, pushVector.z));
-                target.hurt(player.damageSources().playerAttack(player), damage);
-                target.hurtMarked = true;
-            }
+        Vec3 blockEnd = blockHit.getLocation();
+        AABB area = new AABB(start, blockEnd).inflate(HELD_BEAM_HIT_PADDING);
+        float ramp = Math.clamp(elapsedTicks / 40.0F, 0.0F, 1.0F);
+        float damage = 2.0F + 3.0F * ramp;
+        Vec3 push = look.scale(0.04);
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isSpectator() && entity.isPickable())) {
+            AABB bounds = target.getBoundingBox().inflate(HELD_BEAM_HIT_PADDING);
+            if (!bounds.contains(start) && bounds.clip(start, blockEnd).isEmpty()) continue;
+            target.addDeltaMovement(push);
+            target.hurtMarked = true;
+            target.hurt(player.damageSources().playerAttack(player), damage);
         }
     }
 
@@ -115,15 +105,12 @@ public class BeamManager {
     }
 
     public static boolean isBeaming(Player player) {
-        return player != null && BEAMING_PLAYERS.containsKey(player.getUUID());
-    }
-
-    public static boolean isBeamingUUID(UUID uuid) {
-        return BEAMING_PLAYERS.containsKey(uuid);
+        return player != null && (player.level().isClientSide
+                ? CLIENT_BEAMING_PLAYERS.contains(player.getUUID()) : BEAMING_PLAYERS.containsKey(player.getUUID()));
     }
 
     public static boolean hasBeamingPlayers() {
-        return !BEAMING_PLAYERS.isEmpty();
+        return !CLIENT_BEAMING_PLAYERS.isEmpty();
     }
 
     /**
@@ -139,12 +126,9 @@ public class BeamManager {
         if (player == null) return;
         UUID uuid = player.getUUID();
         Long startTime = player.level().getGameTime();
-        boolean changed = beaming != isBeamingUUID(uuid);
+        boolean changed = beaming != BEAMING_PLAYERS.containsKey(uuid);
         if (beaming) BEAMING_PLAYERS.put(uuid, startTime);
-        else {
-            BEAMING_PLAYERS.remove(uuid);
-            BEAM_RANGES.remove(uuid);
-        }
+        else BEAMING_PLAYERS.remove(uuid);
         if (changed) {
             PacketDistributor.sendToPlayersTrackingEntity(player, new BeamPayload(uuid, beaming));
             if (player instanceof ServerPlayer sp) {
@@ -157,7 +141,11 @@ public class BeamManager {
      * Called client-side from BeamPayload handler — does not re-broadcast.
      */
     public static void setBeamingClient(UUID uuid, boolean beaming) {
-        if (beaming) BEAMING_PLAYERS.put(uuid, 0L);
-        else BEAMING_PLAYERS.remove(uuid);
+        if (beaming) CLIENT_BEAMING_PLAYERS.add(uuid);
+        else CLIENT_BEAMING_PLAYERS.remove(uuid);
+    }
+
+    public static void resetClientBeams() {
+        CLIENT_BEAMING_PLAYERS.clear();
     }
 }

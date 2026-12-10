@@ -20,6 +20,7 @@ public record IgnitionChargeStatePayload(
         int charge,
         int timer,
         int cooldownTicks,
+        int cooldownDuration,
         boolean quickTimeActive,
         int quickTimeZoneStart,
         int quickTimeZoneWidth
@@ -35,6 +36,7 @@ public record IgnitionChargeStatePayload(
                     ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.INT.decode(buf),
+                    ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.INT.decode(buf)
@@ -47,6 +49,7 @@ public record IgnitionChargeStatePayload(
             ByteBufCodecs.INT.encode(buf, payload.charge());
             ByteBufCodecs.INT.encode(buf, payload.timer());
             ByteBufCodecs.INT.encode(buf, payload.cooldownTicks());
+            ByteBufCodecs.INT.encode(buf, payload.cooldownDuration());
             ByteBufCodecs.BOOL.encode(buf, payload.quickTimeActive());
             ByteBufCodecs.INT.encode(buf, payload.quickTimeZoneStart());
             ByteBufCodecs.INT.encode(buf, payload.quickTimeZoneWidth());
@@ -67,6 +70,7 @@ public record IgnitionChargeStatePayload(
                 data.setIgnitionCharge(payload.charge());
                 data.setIgnitionTimer(payload.timer());
                 data.setIgnitionCooldownTicks(payload.cooldownTicks());
+                data.setIgnitionCooldownDuration(payload.cooldownDuration());
                 data.setIgnitionQuickTimeActive(payload.quickTimeActive());
                 data.setIgnitionQuickTimeZoneStart(payload.quickTimeZoneStart());
                 data.setIgnitionQuickTimeZoneWidth(payload.quickTimeZoneWidth());

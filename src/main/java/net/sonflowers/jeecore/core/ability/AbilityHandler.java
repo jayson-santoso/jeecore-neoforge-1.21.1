@@ -4,11 +4,11 @@ import net.sonflowers.jeecore.gene.dryad.server.DryadElixirManager;
 import net.sonflowers.jeecore.gene.dryad.server.DryadPassiveHandler;
 import net.sonflowers.jeecore.gene.dryad.server.DryadRootSnareManager;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalAerialChargeManager;
+import net.sonflowers.jeecore.gene.infernal.server.InfernalChargeManager;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalRageManager;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalSmokeManager;
 import net.sonflowers.jeecore.gene.nimbus.server.NimbusAbilities;
-import net.sonflowers.jeecore.gene.terragolem.server.TerragolemOverheatManager;
-import net.sonflowers.jeecore.gene.terragolem.server.TerragolemReadyUpManager;
+import net.sonflowers.jeecore.gene.terragolem.server.TerraArmorManager;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -27,83 +27,84 @@ import java.util.UUID;
 public class AbilityHandler {
     private static final Map<UUID, Long> PRIMARY_COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> SECONDARY_COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> TERRAGOLEM_PRIMARY_COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> TERRAGOLEM_SECONDARY_COOLDOWNS = new HashMap<>();
+
+    private static Map<UUID, Long> cooldowns(Player player, boolean primary) {
+        if (GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM) {
+            return primary ? TERRAGOLEM_PRIMARY_COOLDOWNS : TERRAGOLEM_SECONDARY_COOLDOWNS;
+        }
+        return primary ? PRIMARY_COOLDOWNS : SECONDARY_COOLDOWNS;
+    }
 
     public static boolean canUsePrimary(Player player) {
-        long current = player.level().getGameTime();
-        Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = PRIMARY_COOLDOWNS.getOrDefault(player.getUUID(), -(long) gene.getPrimaryCooldown());
-        return current - lastUse >= gene.getPrimaryCooldown();
+        return getPrimaryCooldownRemaining(player) <= 0;
     }
 
     public static void setPrimaryCooldown(Player player) {
-        PRIMARY_COOLDOWNS.put(player.getUUID(), player.level().getGameTime());
+        cooldowns(player, true).put(player.getUUID(), player.level().getGameTime());
         syncCooldown(player, true);
     }
 
     public static int getPrimaryCooldownRemaining(Player player) {
         long current = player.level().getGameTime();
         Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = PRIMARY_COOLDOWNS.getOrDefault(player.getUUID(), -(long) gene.getPrimaryCooldown());
-        return Math.max(0, (int)(gene.getPrimaryCooldown() - (current - lastUse)));
+        long lastUse = cooldowns(player, true).getOrDefault(player.getUUID(), -(long) gene.getPrimaryCooldown());
+        return (int) Math.clamp(gene.getPrimaryCooldown() - (current - lastUse), 0, gene.getPrimaryCooldown());
     }
 
     public static boolean canUseSecondary(Player player) {
-        long current = player.level().getGameTime();
-        Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = SECONDARY_COOLDOWNS.getOrDefault(player.getUUID(), -(long) gene.getSecondaryCooldown());
-        return current - lastUse >= gene.getSecondaryCooldown();
+        return getSecondaryCooldownRemaining(player) <= 0;
     }
 
     public static void setSecondaryCooldown(Player player) {
-        SECONDARY_COOLDOWNS.put(player.getUUID(), player.level().getGameTime());
+        cooldowns(player, false).put(player.getUUID(), player.level().getGameTime());
         syncCooldown(player, false);
     }
 
     public static int getSecondaryCooldownRemaining(Player player) {
         long current = player.level().getGameTime();
         Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = SECONDARY_COOLDOWNS.getOrDefault(player.getUUID(), -(long) gene.getSecondaryCooldown());
-        return Math.max(0, (int)(gene.getSecondaryCooldown() - (current - lastUse)));
+        long lastUse = cooldowns(player, false).getOrDefault(player.getUUID(), -(long) gene.getSecondaryCooldown());
+        return (int) Math.clamp(gene.getSecondaryCooldown() - (current - lastUse), 0, gene.getSecondaryCooldown());
     }
 
     public static void usePrimaryAbility(Player player) {
+        // Rage pounces use their own charge budget rather than smokeform's cooldown.
+        if (GeneHelper.getPlayerGene(player) == Gene.INFERNAL && InfernalAerialChargeManager.activateOrDive(player)) return;
         if (!canUsePrimary(player)) return;
 
         Gene gene = GeneHelper.getPlayerGene(player);
         if (gene == Gene.DRYAD && DryadPassiveHandler.isAbilityBlocked(player)) return;
-        // Terragolem primary is disabled while readying up, during the post-release aftermath, and
-        // while the overheat debuff lock is active.
-        if (gene == Gene.TERRAGOLEM
-                && (TerragolemReadyUpManager.isReadyUp(player.getUUID())
-                    || TerragolemReadyUpManager.isInAftermath(player.getUUID())
-                    || TerragolemOverheatManager.isPrimaryLocked(player.getUUID()))) return;
 
         switch (gene) {
             case NIMBUS -> NimbusAbilities.dash(player);
             case INFERNAL -> InfernalSmokeManager.toggleSmokeForm(player);
             case DRYAD -> DryadElixirManager.throwElixir(player);
-            case TERRAGOLEM -> TerragolemReadyUpManager.activate(player);
             default -> {}
         }
     }
 
     public static void useSecondaryAbility(Player player) {
+        Gene gene = GeneHelper.getPlayerGene(player);
         if (!canUseSecondary(player)) return;
 
-        Gene gene = GeneHelper.getPlayerGene(player);
         if (gene == Gene.DRYAD && DryadPassiveHandler.isAbilityBlocked(player)) return;
 
         switch (gene) {
             case NIMBUS -> {
                 if (player instanceof ServerPlayer serverPlayer) net.sonflowers.jeecore.gene.nimbus.server.NimbusGustManager.start(serverPlayer);
             }
-            case INFERNAL -> {
-                if (!InfernalAerialChargeManager.activateOrDive(player)) {
-                    InfernalRageManager.activate(player);
-                }
-            }
+            case INFERNAL -> InfernalChargeManager.flick(player);
             case DRYAD -> DryadRootSnareManager.activate(player);
             default -> {}
+        }
+    }
+
+    public static void useAlternativeAbility(Player player) {
+        if (player.isAlive() && !player.isSpectator() && GeneHelper.getPlayerGene(player) == Gene.INFERNAL
+                && !InfernalRageManager.isRaging(player)) {
+            InfernalRageManager.activate(player);
         }
     }
 
@@ -112,12 +113,37 @@ public class AbilityHandler {
         int maxTicks = primary ? gene.getPrimaryCooldown() : gene.getSecondaryCooldown();
         int remainingTicks = primary ? getPrimaryCooldownRemaining(player) : getSecondaryCooldownRemaining(player);
         if (player instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new CooldownStatePayload(primary, remainingTicks, maxTicks));
+            int slot = primary ? CooldownStatePayload.PRIMARY : CooldownStatePayload.SECONDARY;
+            PacketDistributor.sendToPlayer(serverPlayer, new CooldownStatePayload(slot, remainingTicks, maxTicks));
         }
     }
 
     public static void syncCooldowns(Player player) {
         syncCooldown(player, true);
         syncCooldown(player, false);
+        if (player instanceof ServerPlayer serverPlayer && GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM) {
+            PacketDistributor.sendToPlayer(serverPlayer, new CooldownStatePayload(CooldownStatePayload.ALTERNATIVE,
+                    TerraArmorManager.getCooldownRemaining(player), TerraArmorManager.COOLDOWN_TICKS));
+        }
+    }
+
+    /** Clears ability cooldown state regardless of the player's currently selected gene. */
+    public static void clearCooldowns(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        PRIMARY_COOLDOWNS.remove(uuid);
+        SECONDARY_COOLDOWNS.remove(uuid);
+        TERRAGOLEM_PRIMARY_COOLDOWNS.remove(uuid);
+        TERRAGOLEM_SECONDARY_COOLDOWNS.remove(uuid);
+        TerraArmorManager.clearCooldown(player);
+
+        var data = player.getData(net.sonflowers.jeecore.core.gene.GeneDataAttachment.PLAYER_GENE_DATA);
+        data.setSmokeCooldownTicks(0);
+        data.setIgnitionCooldownTicks(0);
+
+        if (GeneHelper.getPlayerGene(player) == Gene.INFERNAL) {
+            net.sonflowers.jeecore.gene.infernal.server.InfernalSmokeManager.sync(player);
+            net.sonflowers.jeecore.gene.infernal.server.InfernalChargeManager.sync(player);
+        }
+        syncCooldowns(player);
     }
 }
