@@ -586,3 +586,13 @@ This is an AI-state lock, not a cancellation of the entire entity tick. It does 
 
 The Gradle `build` completed successfully; the existing Infernal regression task also passed. The built `build/libs/jeecore-1.0.0.jar` includes the guard class and updated mixin registration. No development client was launched. The new root-snare mixin and ownership behavior still need modpack runtime review; the existing Infernal regression task does not exercise this fix.
 
+
+## Hand-only green cast puffs
+
+The first-person vine-snare cast retains two to three soft green animated wisps per hand, with randomized size, opacity, and subtle yellow-green tint variation. The arm pose and halos remain.
+
+All added green world clouds and Happy Villager sparkles are removed: no hand-to-world spill, growth-front cloud emitter, or green capture burst. The unused particle registrations, providers, and JSON resources are removed. Nimbus hover and gust clouds retain their translucent style. Existing terrain conversion, vegetation, debris/spores, capture, and restoration remain.
+
+Manual check: both hands show a few green wisps during casting; no green puffs or Happy Villager sparkles follow the world growth front or captured targets. Confirm normal and circular snares still grow and capture normally.
+
+The recurring sparkling motes around ensnared enemies have been removed, including their renderer, animation state, and additive draw pass. Binding displays, emergence debris/leaf bursts, and the few first-person hand puffs remain.

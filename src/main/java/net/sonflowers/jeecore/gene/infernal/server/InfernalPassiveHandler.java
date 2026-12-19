@@ -3,15 +3,12 @@ package net.sonflowers.jeecore.gene.infernal.server;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
 import net.sonflowers.jeecore.core.gene.Gene;
@@ -41,7 +38,6 @@ public class InfernalPassiveHandler {
         applyPassiveAttributes(player);
         tickWaterWeakness(player);
         handleFireDamageImmunity(player);
-        tickHeatRecovery(player);
         syncVisualState(player, true);
     }
 
@@ -115,45 +111,6 @@ public class InfernalPassiveHandler {
         Level level = player.level();
         BlockPos pos = player.blockPosition();
         return level.isRainingAt(pos) || level.isRainingAt(pos.above());
-    }
-
-    private static void tickHeatRecovery(Player player) {
-        if (player.tickCount % 40 != 0) return;
-        if (!isNearHeatSource(player)) return;
-
-        if (player.getHealth() < player.getMaxHealth()) {
-            player.heal(player.isInLava() ? 1.0f : 0.5f);
-        }
-        if (player.getFoodData().getFoodLevel() < 20) {
-            player.getFoodData().eat(player.isInLava() ? 2 : 1, 0.15f);
-        } else if (player.getFoodData().getSaturationLevel() < 6.0f) {
-            player.getFoodData().setSaturation(Math.min(6.0f, player.getFoodData().getSaturationLevel() + 0.25f));
-        }
-    }
-
-    private static boolean isNearHeatSource(Player player) {
-        if (player.isInLava()) return true;
-        Level level = player.level();
-        BlockPos origin = player.blockPosition();
-        int radius = 4;
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -2, -radius), origin.offset(radius, 2, radius))) {
-            if (isHeatBlock(level.getBlockState(pos).getBlock())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isHeatBlock(Block block) {
-        return block == Blocks.CAMPFIRE
-                || block == Blocks.SOUL_CAMPFIRE
-                || block == Blocks.FIRE
-                || block == Blocks.SOUL_FIRE
-                || block == Blocks.LAVA
-                || block == Blocks.LAVA_CAULDRON
-                || block == Blocks.MAGMA_BLOCK
-                || block == Blocks.FURNACE
-                || block == Blocks.BLAST_FURNACE;
     }
 
     private static void syncVisualState(Player player, boolean active) {

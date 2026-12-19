@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.JeeCore;
+import net.sonflowers.jeecore.gene.dryad.network.DryadSnareCastPayload;
 import net.sonflowers.jeecore.gene.dryad.network.RootSnareVfxPayload;
 import net.sonflowers.jeecore.gene.dryad.visual.RootSnareModel;
 
@@ -46,14 +48,18 @@ import java.util.*;
 public class DryadRootSnareManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_RADIUS = 4;
-    private static final int STUN_RADIUS = 5;
+    private static final double ARC_REACH = 10.0;
+    private static final double ARC_HALF_WIDTH = 3.75;
+    private static final double ARC_START_HALF_WIDTH = 1.5;
+    private static final double ARC_SPREAD_PER_BLOCK = Math.tan(Math.toRadians(30));
+    private static final int ARC_GROWTH_TICKS = 28;
     private static final int DURATION_TICKS = 160; // 8 seconds.
     private static final int VEGETATION_WITHDRAW_TICKS = 4;
     private static final int VEGETATION_WITHDRAW_RING_DELAY = 4;
     private static final int GROWTH_DELAY_TICKS = 3; // Grows 1 block every 3 ticks.
     private static final int VEGETATION_TRACKING_LEAD = 2;
     private static final int TEMPORARY_BLOCK_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS;
-    private static final List<BlockOffset>[] RING_OFFSETS = createRingOffsets();
+    private static final List<List<BlockOffset>> CIRCLE_GROWTH = createCircleGrowth();
 
     private static final Map<UUID, RootSnareInstance> ACTIVE_SNARES = new HashMap<>();
 
@@ -69,14 +75,27 @@ public class DryadRootSnareManager {
         final Map<UUID, SnareBindingInstance> bindings = new HashMap<>();
         final Map<BlockPos, BlockState> removedCover = new HashMap<>();
         final Map<UUID, SnaredEntityState> affectedEntities = new HashMap<>();
-        int currentRadius = 0;
-        int ticksSinceLastGrowth = 0;
+        final List<List<BlockOffset>> growth;
+        final Set<ChunkPos> footprintChunks = new HashSet<>();
+        final List<SnareGroundDisplay> groundDisplays = new ArrayList<>();
+        final AABB captureBounds;
         int totalTicks = 0;
 
-        RootSnareInstance(BlockPos center, ServerLevel level) {
+        RootSnareInstance(BlockPos center, ServerLevel level, boolean circular, float yaw) {
             this.center = center;
             this.level = level;
-            this.vegetationLayout = new SnareVegetationLayout(level.random.nextLong(), MAX_RADIUS + 0.5f);
+            this.growth = circular ? CIRCLE_GROWTH : createArcGrowth(yaw, level.random.nextLong());
+            this.vegetationLayout = new SnareVegetationLayout(level.random.nextLong(),
+                    circular ? MAX_RADIUS + 0.5f : (float) ARC_REACH);
+            AABB bounds = new AABB(center);
+            for (List<BlockOffset> front : growth) {
+                for (BlockOffset offset : front) {
+                    BlockPos pos = center.offset(offset.x(), 0, offset.z());
+                    footprintChunks.add(new ChunkPos(pos));
+                    bounds = bounds.minmax(new AABB(pos));
+                }
+            }
+            captureBounds = bounds.inflate(0.0, 16.0, 0.0);
         }
     }
 
@@ -92,14 +111,18 @@ public class DryadRootSnareManager {
 
         if (groundPos == null) return;
 
-        RootSnareInstance snare = new RootSnareInstance(groundPos, serverLevel);
+        RootSnareInstance snare = new RootSnareInstance(groundPos, serverLevel, player.isShiftKeyDown(), player.getYRot());
         ACTIVE_SNARES.put(playerId, snare);
-        // Track the next ring while its plants are hidden, then reveal it with its ground.
-        prepareVegetationRing(snare, 0);
-        prepareVegetationRing(snare, 1);
-        growRadius(snare, 0);
+        // Stage vegetation early enough for the display entities to be tracked before they rise.
+        for (int tick = 0; tick <= VEGETATION_TRACKING_LEAD; tick++) {
+            prepareVegetationFront(snare, tick);
+        }
+        growFront(snare);
 
         AbilityHandler.setSecondaryCooldown(player);
+        if (player instanceof ServerPlayer caster) {
+            PacketDistributor.sendToPlayer(caster, DryadSnareCastPayload.INSTANCE);
+        }
 
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
 
@@ -134,28 +157,17 @@ public class DryadRootSnareManager {
                 continue;
             }
 
-            // Grow outward if not at max radius.
-            if (snare.currentRadius < MAX_RADIUS) {
-                snare.ticksSinceLastGrowth++;
-
-                if (snare.ticksSinceLastGrowth >= GROWTH_DELAY_TICKS) {
-                    snare.currentRadius++;
-                    growRadius(snare, snare.currentRadius);
-                    snare.ticksSinceLastGrowth = 0;
-                    if (snare.currentRadius < MAX_RADIUS) {
-                        prepareVegetationRing(snare, snare.currentRadius + 1);
-                    }
-                }
-            }
-            // Transform the ground before starting the matching plant animations.
+            growFront(snare);
+            prepareVegetationFront(snare, snare.totalTicks + VEGETATION_TRACKING_LEAD);
+            snare.groundDisplays.removeIf(display -> display.advance(snare.totalTicks));
             tickVegetation(snare);
             tickBindings(snare);
         }
     }
 
-    private static void prepareVegetationRing(RootSnareInstance snare, int radius) {
-        int revealTick = radius * GROWTH_DELAY_TICKS;
-        for (BlockOffset offset : getOffsetsAtRadius(radius)) {
+    private static void prepareVegetationFront(RootSnareInstance snare, int revealTick) {
+        if (revealTick >= snare.growth.size()) return;
+        for (BlockOffset offset : snare.growth.get(revealTick)) {
             SnareVegetationLayout.Plant layout = snare.vegetationLayout.at(offset.x(), offset.z());
             if (layout == null) continue;
             BlockPos ground = findGroundAtXZ(snare.level, snare.center.getX() + offset.x(),
@@ -176,53 +188,65 @@ public class DryadRootSnareManager {
         }
     }
 
-    private static void growRadius(RootSnareInstance snare, int radius) {
-        for (BlockOffset offset : getOffsetsAtRadius(radius)) {
+    private static void growFront(RootSnareInstance snare) {
+        if (snare.totalTicks >= snare.growth.size()) return;
+        List<BlockOffset> front = snare.growth.get(snare.totalTicks);
+        if (front.isEmpty()) return;
+        List<BlockPos> struck = new ArrayList<>(front.size());
+        for (BlockOffset offset : front) {
             BlockPos pos = snare.center.offset(offset.x(), 0, offset.z());
-            // Find ground by raycasting down from above in the snare's dimension.
-            BlockPos groundPos = findGroundAtXZ(snare.level, pos.getX(), pos.getZ(), snare.center.getY());
-
+            BlockPos groundPos = findGroundAtXZ(snare.level, pos.getX(), pos.getZ(), pos.getY());
             if (groundPos == null) continue;
-
-            BlockState currentState = snare.level.getBlockState(groundPos);
-
-            // Only convert solid ground blocks (skip air).
-            if (!currentState.isAir() && currentState.isSolidRender(snare.level, groundPos)) {
-                // Store original block if not already stored.
-                if (!snare.originalBlocks.containsKey(groundPos)) {
-                    snare.originalBlocks.put(groundPos, currentState);
-
-                    // Choose block type: 70% moss, 30% rooted dirt.
-                    BlockState newBlock = snare.level.random.nextFloat() < 0.7f ? 
-                            Blocks.MOSS_BLOCK.defaultBlockState() : 
-                            Blocks.ROOTED_DIRT.defaultBlockState();
-
-                    BlockPos abovePos = groundPos.above();
-                    removeThinCover(snare, abovePos);
-
-                    // Convert ground block without triggering drops from nearby temporary cover.
-                    snare.level.setBlock(groundPos, newBlock, TEMPORARY_BLOCK_FLAGS);
-
-                    if (snare.level.random.nextBoolean()) {
-                        snare.level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
-                                groundPos.getX() + 0.5, groundPos.getY() + 1.0, groundPos.getZ() + 0.5,
-                                1, 0.2, 0.15, 0.2, 0.01);
-                    }
-                    // Use the original surface, before moss/rooted dirt replaced it.
-                    snare.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, currentState),
-                            groundPos.getX() + 0.5, groundPos.getY() + 1.05, groundPos.getZ() + 0.5,
-                            3, 0.2, 0.04, 0.2, 0.04);
-
-                    snare.level.playSound(null, groundPos, SoundEvents.MOSS_CARPET_PLACE,
-                            SoundSource.BLOCKS, 0.3f, 1.2f);
-                }
+            if (shareConvertedGround(snare, groundPos)) {
+                struck.add(groundPos);
+                continue;
             }
-        }
+            BlockState original = snare.level.getBlockState(groundPos);
 
-        // Stun entities within STUN_RADIUS from center (only check once all blocks are placed).
-        if (radius == MAX_RADIUS) {
-            stunEntitiesInArea(snare);
+            BlockState replacement = snare.level.random.nextFloat() < 0.7f
+                    ? Blocks.MOSS_BLOCK.defaultBlockState()
+                    : Blocks.ROOTED_DIRT.defaultBlockState();
+            if (!groundPos.equals(snare.center)) {
+                SnareGroundDisplay display = new SnareGroundDisplay(snare.level, groundPos, replacement, snare.totalTicks);
+                if (snare.level.addFreshEntity(display)) snare.groundDisplays.add(display);
+                else display.discard();
+            }
+            removeThinCover(snare, groundPos.above());
+            snare.level.setBlock(groundPos, replacement, TEMPORARY_BLOCK_FLAGS);
+            snare.originalBlocks.put(groundPos, original);
+            struck.add(groundPos);
+
+            if (snare.level.random.nextBoolean()) {
+                snare.level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
+                        groundPos.getX() + 0.5, groundPos.getY() + 1.0, groundPos.getZ() + 0.5,
+                        1, 0.2, 0.15, 0.2, 0.01);
+            }
+            snare.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, original),
+                    groundPos.getX() + 0.5, groundPos.getY() + 1.05, groundPos.getZ() + 0.5,
+                    3, 0.2, 0.04, 0.2, 0.04);
+            snare.level.playSound(null, groundPos, SoundEvents.MOSS_CARPET_PLACE,
+                    SoundSource.BLOCKS, 0.3f, 1.2f);
         }
+        // Each tile can catch entities only when this cast reaches it, including tick zero.
+        if (!struck.isEmpty()) captureEntitiesOnGround(snare, struck);
+    }
+
+    private static boolean shareConvertedGround(RootSnareInstance snare, BlockPos ground) {
+        BlockState state = snare.level.getBlockState(ground);
+        if (!state.is(Blocks.MOSS_BLOCK) && !state.is(Blocks.ROOTED_DIRT)) return false;
+        for (RootSnareInstance other : ACTIVE_SNARES.values()) {
+            if (other == snare || other.level != snare.level) continue;
+            BlockState original = other.originalBlocks.get(ground);
+            if (original == null) continue;
+            snare.originalBlocks.put(ground, original);
+            for (int height = 1; height <= 2; height++) {
+                BlockPos cover = ground.above(height);
+                BlockState removed = other.removedCover.get(cover);
+                if (removed != null) snare.removedCover.putIfAbsent(cover, removed);
+            }
+            return true;
+        }
+        return false;
     }
 
     private static void spawnVegetation(RootSnareInstance snare, BlockPos pos, BlockState plant,
@@ -272,7 +296,7 @@ public class DryadRootSnareManager {
             this.layout = layout;
             this.spawnTick = spawnTick;
             this.revealTick = revealTick;
-            // Reverse the growth rings; finish the center before bindings withdraw.
+            // Reverse the growth fronts; finish the center before bindings withdraw.
             withdrawTick = DURATION_TICKS - RootSnareModel.WITHDRAW_LEAD_TICKS
                     - VEGETATION_WITHDRAW_TICKS - 2
                     - (revealTick / GROWTH_DELAY_TICKS) * VEGETATION_WITHDRAW_RING_DELAY;
@@ -280,7 +304,7 @@ public class DryadRootSnareManager {
         }
 
         int growthStart() {
-            // Only the center needs a tracking lead; outer rings are staged in advance.
+            // Only the center needs a tracking lead; outer fronts are staged in advance.
             return Math.max(revealTick, spawnTick + VEGETATION_TRACKING_LEAD);
         }
 
@@ -333,7 +357,7 @@ public class DryadRootSnareManager {
                     || !snare.level.getBlockState(entry.getKey()).isAir()
                     || (plant.displays.size() == 2
                     && !snare.level.getBlockState(entry.getKey().above()).isAir()))) {
-                // Terrain may have changed since this ring was prepared.
+                // Terrain may have changed since this front was prepared.
                 plant.discard();
                 plants.remove();
                 continue;
@@ -469,19 +493,11 @@ public class DryadRootSnareManager {
         snare.level.setBlock(pos, Blocks.AIR.defaultBlockState(), TEMPORARY_BLOCK_FLAGS);
     }
 
-    private static void stunEntitiesInArea(RootSnareInstance snare) {
-        // Find all living entities within STUN_RADIUS (6 blocks) from center.
-        Vec3 centerVec = Vec3.atCenterOf(snare.center);
-        AABB searchBox = new AABB(snare.center).inflate(STUN_RADIUS);
-        List<LivingEntity> entities = snare.level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                entity -> {
-                    if (entity instanceof Player) return false;
-                    if (snare.affectedEntities.containsKey(entity.getUUID())) return false;
-                    if (!isSnareEligibleGroundTarget(entity)) return false;
-                    // Check if within circular radius.
-                    double distanceSq = entity.position().distanceToSqr(centerVec);
-                    return distanceSq <= (STUN_RADIUS * STUN_RADIUS);
-                });
+    private static void captureEntitiesOnGround(RootSnareInstance snare, List<BlockPos> struck) {
+        List<LivingEntity> entities = snare.level.getEntitiesOfClass(LivingEntity.class, snare.captureBounds,
+                entity -> entity.isAlive() && !(entity instanceof Player) && entity.onGround()
+                        && !snare.affectedEntities.containsKey(entity.getUUID())
+                        && touchesConvertedGround(snare, entity, struck));
 
         for (LivingEntity entity : entities) {
             SnaredEntityState state = otherEntityState(snare, entity.getUUID());
@@ -512,10 +528,6 @@ public class DryadRootSnareManager {
                 binding.extend(snare.level.getGameTime() + remainingTicks);
             }
             if (binding != null) snare.bindings.put(entity.getUUID(), binding);
-            snare.level.sendParticles(ParticleTypes.CLOUD,
-                    entity.getX(), entity.getY() + 0.3, entity.getZ(), 2,
-                    Math.max(0.2, entity.getBbWidth() * 0.35), 0.16,
-                    Math.max(0.2, entity.getBbWidth() * 0.35), 0.15);
             clearBindingFoliage(snare, entity);
 
             // Submerge entity slightly into the ground.
@@ -523,11 +535,21 @@ public class DryadRootSnareManager {
         }
     }
 
-    private static boolean isSnareEligibleGroundTarget(LivingEntity entity) {
-        return entity.onGround();
+    private static boolean touchesConvertedGround(RootSnareInstance snare, LivingEntity entity, List<BlockPos> struck) {
+        AABB feet = entity.getBoundingBox();
+        for (BlockPos ground : struck) {
+            double surface = ground.getY() + 1.0;
+            if (Math.abs(entity.getY() - surface) > 0.35
+                    || feet.maxX <= ground.getX() || feet.minX >= ground.getX() + 1.0
+                    || feet.maxZ <= ground.getZ() || feet.minZ >= ground.getZ() + 1.0) continue;
+            BlockState state = snare.level.getBlockState(ground);
+            if (state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.ROOTED_DIRT)) return true;
+        }
+        return false;
     }
 
     private static BlockPos findGroundAtXZ(ServerLevel level, int x, int z, int startY) {
+        if (!level.hasChunkAt(new BlockPos(x, startY, z))) return null;
         // Search down and up from the player's ground level to find solid ground. This handles both
         // uneven terrain and floating platforms.
 
@@ -571,36 +593,44 @@ public class DryadRootSnareManager {
         return null;
     }
 
-    private static List<BlockOffset> getOffsetsAtRadius(int radius) {
-        if (radius < 0 || radius >= RING_OFFSETS.length) {
-            return List.of();
-        }
-        return RING_OFFSETS[radius];
+    private static List<List<BlockOffset>> emptyGrowth(int lastTick) {
+        List<List<BlockOffset>> growth = new ArrayList<>(lastTick + 1);
+        for (int tick = 0; tick <= lastTick; tick++) growth.add(new ArrayList<>());
+        return growth;
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<BlockOffset>[] createRingOffsets() {
-        List<BlockOffset>[] offsets = new List[MAX_RADIUS + 1];
-
-        for (int radius = 0; radius <= MAX_RADIUS; radius++) {
-            List<BlockOffset> positions = new ArrayList<>();
-            // Generate circular pattern instead of square.
-            for (int x = -radius; x <= radius; x++) {
-                for (int z = -radius; z <= radius; z++) {
-
-                    double distance = Math.sqrt(x * x + z * z);
-
-                    // Only include blocks at this radius (forming a growing ring). Use a small
-                    // tolerance for circular shape.
-                    if (distance >= radius - 0.5 && distance <= radius + 0.5) {
-                        positions.add(new BlockOffset(x, z));
-                    }
-                }
+    private static List<List<BlockOffset>> createCircleGrowth() {
+        List<List<BlockOffset>> growth = emptyGrowth(MAX_RADIUS * GROWTH_DELAY_TICKS);
+        for (int x = -MAX_RADIUS; x <= MAX_RADIUS; x++) {
+            for (int z = -MAX_RADIUS; z <= MAX_RADIUS; z++) {
+                int ring = (int) Math.round(Math.hypot(x, z));
+                if (ring <= MAX_RADIUS) growth.get(ring * GROWTH_DELAY_TICKS).add(new BlockOffset(x, z));
             }
-            offsets[radius] = List.copyOf(positions);
         }
+        return growth;
+    }
 
-        return offsets;
+    private static List<List<BlockOffset>> createArcGrowth(float yaw, long seed) {
+        List<List<BlockOffset>> growth = emptyGrowth(ARC_GROWTH_TICKS);
+        growth.getFirst().add(new BlockOffset(0, 0));
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        Random random = new Random(seed);
+        int extent = (int) Math.ceil(ARC_REACH);
+        for (int x = -extent; x <= extent; x++) {
+            for (int z = -extent; z <= extent; z++) {
+                double distance = Math.hypot(x, z);
+                double ahead = x * forward.x + z * forward.z;
+                double across = Math.abs(z * forward.x - x * forward.z);
+                double allowedWidth = Math.min(ARC_HALF_WIDTH, ARC_START_HALF_WIDTH + Math.max(0, ahead) * ARC_SPREAD_PER_BLOCK);
+                if (distance == 0 || distance > ARC_REACH || ahead < -1e-6 || across > allowedWidth) continue;
+                // Blend depth and distance to produce a curved front. Offset individual tiles
+                // slightly so it crawls across the terrain instead of advancing in rigid rows.
+                double progress = (ahead * 0.65 + distance * 0.35) / ARC_REACH;
+                int tick = (int) Math.round(progress * ARC_GROWTH_TICKS + (random.nextDouble() - 0.5) * 2);
+                growth.get(Math.clamp(tick, 1, ARC_GROWTH_TICKS)).add(new BlockOffset(x, z));
+            }
+        }
+        return growth;
     }
 
     private static void removeVegetation(RootSnareInstance snare) {
@@ -614,10 +644,15 @@ public class DryadRootSnareManager {
     private static void restoreBlocks(RootSnareInstance snare) {
         removeBindings(snare);
         removeVegetation(snare);
+        snare.groundDisplays.forEach(SnareGroundDisplay::discard);
+        snare.groundDisplays.clear();
 
         // Restore all converted blocks in the correct dimension.
         for (Map.Entry<BlockPos, BlockState> entry : snare.originalBlocks.entrySet()) {
             BlockPos pos = entry.getKey();
+            boolean shared = ACTIVE_SNARES.values().stream().anyMatch(other ->
+                    other != snare && other.level == snare.level && other.originalBlocks.containsKey(pos));
+            if (shared) continue;
             BlockState originalState = entry.getValue();
             BlockState currentState = snare.level.getBlockState(pos);
 
@@ -627,7 +662,9 @@ public class DryadRootSnareManager {
             }
         }
 
+        snare.originalBlocks.clear();
         restoreRemovedCover(snare);
+        snare.removedCover.clear();
 
         // Restore affected entities.
         Iterator<Map.Entry<UUID, SnaredEntityState>> affected = snare.affectedEntities.entrySet().iterator();
@@ -667,6 +704,9 @@ public class DryadRootSnareManager {
         cover.sort(Comparator.comparingInt(entry -> entry.getKey().getY()));
         for (Map.Entry<BlockPos, BlockState> entry : cover) {
             BlockPos pos = entry.getKey();
+            boolean shared = ACTIVE_SNARES.values().stream().anyMatch(other ->
+                    other != snare && other.level == snare.level && other.removedCover.containsKey(pos));
+            if (shared) continue;
             BlockState coverState = entry.getValue();
             BlockState currentState = snare.level.getBlockState(pos);
 
@@ -735,15 +775,7 @@ public class DryadRootSnareManager {
         for (BlockPos pos : snare.vegetation.keySet()) {
             if (new ChunkPos(pos).equals(chunkPos)) return true;
         }
-        int minX = snare.center.getX() - STUN_RADIUS;
-        int maxX = snare.center.getX() + STUN_RADIUS;
-        int minZ = snare.center.getZ() - STUN_RADIUS;
-        int maxZ = snare.center.getZ() + STUN_RADIUS;
-
-        return maxX >= chunkPos.getMinBlockX()
-                && minX <= chunkPos.getMaxBlockX()
-                && maxZ >= chunkPos.getMinBlockZ()
-                && minZ <= chunkPos.getMaxBlockZ();
+        return snare.footprintChunks.contains(chunkPos);
     }
 
     @SubscribeEvent

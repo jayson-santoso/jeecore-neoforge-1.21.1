@@ -251,8 +251,8 @@ public class HealRenderer {
                 0.016 + RANDOM.nextDouble() * 0.016,
                 (RANDOM.nextDouble() - 0.5) * 0.032);
         // The art occupies only a few pixels of each 16x16 frame, so its visible core
-        // is about 0.05 blocks wide even though the full quad is a little larger.
-        float halfSize = 0.095f + RANDOM.nextFloat() * 0.035f;
+        // is about 0.06 blocks wide even though the full quad is a little larger.
+        float halfSize = 0.11f + RANDOM.nextFloat() * 0.04f;
         double roll = RANDOM.nextDouble() * Math.PI * 2;
         double spin = (RANDOM.nextBoolean() ? 1 : -1) * (0.09 + RANDOM.nextDouble() * 0.10);
         field.motes.add(new HealMote(origin, velocity, gameTime, 24 + RANDOM.nextInt(18),
@@ -282,10 +282,11 @@ public class HealRenderer {
             int frame = Math.min(MOTE_FRAMES - 1, (int) (progress * 5.25f));
             float glow = smoothstep(0, 0.12f, progress);
             float fade = 1 - smoothstep(0.35f, 0.96f, progress);
-            float flicker = 0.88f + 0.12f * (float) Math.sin(age * 0.9 + mote.roll);
-            int alpha = (int) (255 * glow * fade * flicker * alphaScale);
+            float flicker = 0.5f + 0.5f * (float) Math.sin(age * 1.35 + mote.roll);
+            float glint = flicker * flicker * flicker;
+            int alpha = (int) (255 * glow * fade * (0.63f + 0.37f * glint) * alphaScale);
             if (alpha > 0) {
-                drawMote(buffer, matrix, pos, camera, mote.halfSize, mote.variant, frame,
+                drawMote(buffer, matrix, pos, camera, mote.halfSize * (1 + 0.13f * glint), mote.variant, frame,
                         mote.roll + age * mote.spin, alpha);
             }
         }

@@ -6,6 +6,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.HumanoidArm;
+import net.sonflowers.jeecore.gene.dryad.client.DryadSnareCastRendering;
 import net.sonflowers.jeecore.gene.dryad.client.DryadThrowClient;
 import net.sonflowers.jeecore.gene.dryad.client.DryadThrowRendering;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,7 +21,11 @@ public abstract class DryadFirstPersonThrowMixin {
             target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endBatch()V"))
     private void jeecore$drawThrowArm(float partial, PoseStack pose, MultiBufferSource.BufferSource buffers,
                                       LocalPlayer player, int light, CallbackInfo callback) {
-        DryadThrowRendering.renderFirstPersonArm(player, partial, pose, buffers, light);
+        if (DryadSnareCastRendering.isCasting(player, partial)) {
+            DryadSnareCastRendering.render(player, partial, pose, buffers, light);
+        } else {
+            DryadThrowRendering.renderFirstPersonArm(player, partial, pose, buffers, light);
+        }
     }
 
     @Inject(method = "renderMapHand", at = @At("HEAD"), cancellable = true)

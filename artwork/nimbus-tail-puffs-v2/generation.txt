@@ -1,0 +1,9 @@
+Nimbus detached trail puffs v2.
+64x112 RGBA, seven 64x16 frames. The existing sprite is preserved left of x36.
+Built-in imagegen supplies enlarged cloud shapes. export.ps1 registers two generated puff components per frame inside the original UV bounds, using near 4x3 and far 3x2 slots and the existing pale palette.
+Near puffs use alpha 235; farther puffs use alpha 145-185 as they drift, with an additional gentler spatial fade in WindrunnerTrailSprite. Tip opacity still reaches exactly zero.
+No cloudburst or landing changes in this revision. No JAR rebuilt.
+
+Final imagegen edit prompt:
+Make a very small edit to this exact Nimbus trail sprite sheet. Preserve logical resolution 64x112, seven 64x16 animation rows, genuine transparency, white/pale icy-blue Minecraft pixel style. All original trail roots and wavy bodies LEFT of x36 must stay unchanged. Enlarge only the detached cloud puffs at the RIGHT ends of each row: make the nearest puff about 4x3 logical pixels and the farther puff about 3x2 pixels, roughly 30-50% bigger and clearly rounded stepped cloud clusters, not dots or confetti. Keep a one or two pixel transparent gap between ribbon and puff and between puffs. Fit ALL puff pixels within x37..46 and local y4..12, because the game's UVs crop outside those bounds. At native scale the enlarged puffs must read as tiny CLOUDS with white upper pixels and a light icy-blue lower pixel, no dark outline. Coherent tiny outward drift across the seven rows, with progressively fainter smaller puffs farther from the body, and a clean loop. No extra rows, no changes to body shapes, no blue/cyan artifacts, no extra fog or glow, no labels or checkerboard, no antialiasing or higher-resolution details. Match the original registration precisely. Output a single vertically stacked seven-frame sheet, native 64x112 if possible or a clean enlarged 64x112 logical grid.
+

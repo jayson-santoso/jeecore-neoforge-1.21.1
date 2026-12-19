@@ -79,7 +79,7 @@ abstract class InfernalIgnitionFirstPersonMixin {
         } else if (flick == null) {
             pose.translate(0, 0.20f, 0);
         } else {
-            float age = flick.age();
+            float age = flick.age(player);
             float rise = Mth.clamp(age / 1.25f, 0, 1);
             float drop = flick.ignited() ? 0 : Mth.clamp((age - 3.25f) / 3, 0, 1);
             float snap = Mth.sin(Mth.PI * Mth.clamp((age - 0.45f) / 3.8f, 0, 1));

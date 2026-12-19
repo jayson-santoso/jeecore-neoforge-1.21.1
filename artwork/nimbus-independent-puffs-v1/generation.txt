@@ -1,0 +1,9 @@
+Independent Nimbus trail cloud particle.
+Built-in imagegen created generated-source.png; export.ps1 normalizes the isolated cloud to an 8x8 three-color-capable pixel sprite. The exact source sheet remains in trail-before.png.
+Active dedicated asset: assets/jeecore/textures/particle/nimbus_trail_puff.png (8x8 RGBA).
+The ribbon is unchanged left of x36; formerly baked puff pixels at x>=36 are now transparent. Its 64x112 size and seven frames remain unchanged.
+Native particle type jeecore:nimbus_trail_puff has independent position, velocity, collision, buoyancy, rotation, growth and lifetime. Puffs crossfade in over 3 ticks at the ribbon's 73% handoff point; they drift/fade independently for 18-25 ticks after emission. No JAR rebuilt.
+
+Final imagegen prompt:
+Create a dedicated tiny Minecraft particle texture, derived from the pale cloud puffs at the RIGHT ENDS of the reference Nimbus trail sheet. Output ONE cloud puff only, not a trail or a sheet. STRICT logical resolution 8x8 pixels; if output is larger, it must be an exact integer enlargement of the 8x8 logical grid. A compact soft rounded stepped cloud silhouette about six pixels wide and four pixels tall, centered with transparent padding. Two or three small rounded lobes. Preserve the reference's crisp pixel-art style, icy-white upper pixels, pale blue underside, only three flat colors #EAF7FF #D1E6F7 #B7D4ED. Genuine transparent alpha background. No outline, no border, no blur, no antialiasing, no cyan noise, no glow, no text, no checkerboard, no whole ribbon. This sprite will be a small independent wind-cloud particle drifting away from Nimbus's feet. Simple readable shape, one tiny puff only.
+

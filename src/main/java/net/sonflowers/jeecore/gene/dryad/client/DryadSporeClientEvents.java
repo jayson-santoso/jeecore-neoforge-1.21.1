@@ -34,4 +34,5 @@ public final class DryadSporeClientEvents {
         event.registerSpriteSet(DryadFruitParticles.AURA_POOF.get(), DryadAuraSpawnParticles::poofProvider);
         event.registerSpriteSet(DryadFruitParticles.AURA_TOTEM.get(), DryadAuraSpawnParticles::totemProvider);
     }
+
 }

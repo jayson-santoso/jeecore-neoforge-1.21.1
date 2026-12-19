@@ -1,11 +1,8 @@
 package net.sonflowers.jeecore.gene.dryad.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,19 +11,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.sonflowers.jeecore.gene.dryad.visual.RootSnareModel;
-import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
 /**
- * Renders client ground debris and sparkles; snare bindings use native display renderers.
+ * Emits client ground debris; snare bindings use native display renderers.
  */
 public class RootSnareRenderer {
     private static final Map<Integer, RootSnareVisual> ACTIVE_ROOTS = new HashMap<>();
     private static final int GROW_TICKS = RootSnareModel.GROW_TICKS;
-    private static final int RELEASE_TICKS = RootSnareModel.WITHDRAW_LEAD_TICKS;
     private static ClientLevel activeLevel;
 
     public static void start(int entityId, int durationTicks, float width, float height) {
@@ -63,56 +58,6 @@ public class RootSnareRenderer {
             if (entity != null && camera.distanceToSqr(entity.position()) <= 96 * 96) {
                 spawnBurrowingParticles(mc, entity, entry.getValue(), tick);
             }
-        }
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Matrix4f matrix = poseStack.last().pose();
-        for (Map.Entry<Integer, RootSnareVisual> entry : ACTIVE_ROOTS.entrySet()) {
-            Entity entity = mc.level.getEntity(entry.getKey());
-            if (entity == null || camera.distanceToSqr(entity.position()) > 96 * 96) continue;
-            drawMotes(buffer, matrix, camera, entity, entry.getValue(), tick + partialTick, partialTick);
-        }
-        MeshData mesh = buffer.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
-        RenderSystem.defaultBlendFunc();
-    }
-
-    private static Vec3 entityOrigin(Entity entity, float partialTick) {
-        return new Vec3(entity.xOld + (entity.getX() - entity.xOld) * partialTick,
-                entity.yOld + (entity.getY() - entity.yOld) * partialTick + 0.03,
-                entity.zOld + (entity.getZ() - entity.zOld) * partialTick);
-    }
-
-    private static float release(RootSnareVisual visual, double age) {
-        return (float) Math.max(0, Math.min(1, (age - Math.max(GROW_TICKS,
-                visual.durationTicks - RELEASE_TICKS)) / RELEASE_TICKS));
-    }
-
-    private static void drawMotes(VertexConsumer consumer, Matrix4f matrix, Vec3 camera, Entity entity,
-                                  RootSnareVisual visual, double time, float partialTick) {
-        double age = time - visual.startTick;
-        Vec3 center = entityOrigin(entity, partialTick).add(0, 0.29, 0);
-        float fade = 1 - release(visual, age);
-        for (int i = 0; i < visual.motes.length; i++) {
-            Mote mote = visual.motes[i];
-            double elapsed = age - i * 2;
-            if (elapsed < 0) continue;
-            double life = elapsed % mote.lifetime;
-            double progress = life / mote.lifetime;
-            double angle = mote.angle + Math.floor(elapsed / mote.lifetime) * 2.399963;
-            double radius = mote.radius + life * mote.outwardSpeed;
-            Vec3 point = center.add(Math.cos(angle) * radius,
-                    0.025 + life * mote.riseSpeed + life * life * 0.001,
-                    Math.sin(angle) * radius);
-            float twinkle = (float) (0.5 + 0.5 * Math.sin(life * 2.2 + i * 2.13));
-            int alpha = (int) (230 * Math.sin(Math.PI * progress) * fade * (0.45f + twinkle * 0.55f));
-            SporeRingRenderer.drawSpark(consumer, matrix, point, camera,
-                    mote.size * (0.7f + twinkle * 0.65f), alpha);
         }
     }
 
@@ -155,31 +100,21 @@ public class RootSnareRenderer {
         }
     }
 
-    private record Mote(double angle, double radius, double riseSpeed, double outwardSpeed, int lifetime, float size) {}
-
     private static class RootSnareVisual {
         final long startTick;
         final int durationTicks;
         final float contactRadius;
         final double rotation;
-        final Mote[] motes;
         long lastParticleTick = Long.MIN_VALUE;
         int leafContacts;
 
         RootSnareVisual(int entityId, long startTick, int durationTicks, float width) {
             this.startTick = startTick;
             this.durationTicks = durationTicks;
-            float radius = RootSnareModel.horizontalScale(width) * 0.72f;
             contactRadius = RootSnareModel.horizontalScale(width) * 0.8f;
             Random random = new Random(entityId * 73428767L ^ startTick * 912271L);
             rotation = random.nextDouble() * Math.PI * 2;
-            motes = new Mote[8];
-            for (int i = 0; i < motes.length; i++) {
-                motes[i] = new Mote(random.nextDouble() * Math.PI * 2,
-                        (0.55 + random.nextDouble() * 0.6) * Math.min(0.85, radius + 0.15),
-                        0.035 + random.nextDouble() * 0.035, 0.045 + random.nextDouble() * 0.035,
-                        10 + random.nextInt(5), 0.009f + random.nextFloat() * 0.005f);
-            }
+
         }
     }
 }

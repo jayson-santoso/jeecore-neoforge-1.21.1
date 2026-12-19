@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -28,6 +29,8 @@ import org.joml.Matrix4f;
 @EventBusSubscriber(modid = JeeCore.MOD_ID, value = Dist.CLIENT)
 public final class IgnitionEmberTrail {
     private static final int MAX_EMBERS = 512;
+    private static final int MAX_TRANSFERS = 32;
+    private static final int TRANSFER_TICKS = 16;
     private static final int HOT = 0xFFFFBD41;
     private static final int RED = 0xFFA12412;
     private static final int CHAR = 0xFF210D0B;
@@ -40,11 +43,23 @@ public final class IgnitionEmberTrail {
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                     .createCompositeState(false));
     private static final ArrayDeque<Ember> EMBERS = new ArrayDeque<>();
+    private static final ArrayDeque<HeatTransfer> TRANSFERS = new ArrayDeque<>();
     private static ClientLevel level;
 
     private record Ember(Vec3 origin, Vec3 motion, long born, int lifetime, float size, float angle, float spin) {}
+    private record HeatTransfer(int playerId, Vec3 source, double started, float phase) {}
 
     private IgnitionEmberTrail() {}
+
+    public static void spawnHeatTransfer(int playerId, BlockPos source) {
+        Minecraft minecraft = Minecraft.getInstance();
+        syncLevel(minecraft.level);
+        if (level == null) return;
+        if (TRANSFERS.size() >= MAX_TRANSFERS) TRANSFERS.removeFirst();
+        double now = level.getGameTime() + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        TRANSFERS.addLast(new HeatTransfer(playerId, Vec3.atCenterOf(source).add(0, 0.15, 0),
+                now, level.random.nextFloat() * Mth.TWO_PI));
+    }
 
     public static void spawnFlickSparks(int playerId) {
         syncLevel(Minecraft.getInstance().level);
@@ -92,6 +107,7 @@ public final class IgnitionEmberTrail {
         if (level == null || minecraft.player == null || minecraft.isPaused()) return;
         long now = level.getGameTime();
         EMBERS.removeIf(ember -> now - ember.born() >= ember.lifetime());
+        TRANSFERS.removeIf(transfer -> now - transfer.started() >= TRANSFER_TICKS);
 
         for (Player player : level.players()) {
             if (!player.isAlive() || player.isInvisible() || player.isSpectator()
@@ -165,8 +181,9 @@ public final class IgnitionEmberTrail {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft minecraft = Minecraft.getInstance();
         syncLevel(minecraft.level);
-        if (level == null || EMBERS.isEmpty()) return;
-        double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (level == null || (EMBERS.isEmpty() && TRANSFERS.isEmpty())) return;
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double now = level.getGameTime() + partialTick;
         Vec3 camera = event.getCamera().getPosition();
         Vec3 right = new Vec3(event.getCamera().getLeftVector()).scale(-1);
         Vec3 up = new Vec3(event.getCamera().getUpVector());
@@ -186,7 +203,51 @@ public final class IgnitionEmberTrail {
             drawPixel(vertices, pose, center, right, up, ember.size() * (1 - life * 0.45f),
                     ember.angle() + age * ember.spin(), FastColor.ARGB32.color(alpha, color));
         }
+        for (HeatTransfer transfer : TRANSFERS) {
+            if (!(level.getEntity(transfer.playerId()) instanceof Player player) || player.isInvisible() || !player.isAlive()) continue;
+            boolean firstPerson = minecraft.getCameraEntity() == player && minecraft.options.getCameraType().isFirstPerson();
+            Vec3 hand = absorptionHand(player, partialTick, firstPerson, right, up);
+            if (hand.distanceToSqr(transfer.source()) <= 100) {
+                drawTransfer(vertices, pose, transfer, hand, camera, right, up, now);
+            }
+        }
         buffers.endBatch(EMBER_LAYER);
+    }
+
+    private static Vec3 absorptionHand(Player player, float partialTick, boolean firstPerson, Vec3 right, Vec3 up) {
+        double hand = player.getMainArm() == HumanoidArm.LEFT ? 1 : -1;
+        float scale = player.getScale();
+        if (firstPerson) {
+            return player.getEyePosition(partialTick).add(player.getViewVector(partialTick).scale(0.82))
+                    .add(right.scale(hand * 0.43)).subtract(up.scale(0.36));
+        }
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        Vec3 outward = new Vec3(-forward.z, 0, forward.x).scale(hand);
+        return player.getPosition(partialTick).add(outward.scale(0.40 * scale)).add(forward.scale(0.25 * scale))
+                .add(0, player.getBbHeight() * 0.62, 0);
+    }
+
+    private static void drawTransfer(VertexConsumer vertices, Matrix4f pose, HeatTransfer transfer, Vec3 hand,
+                                     Vec3 camera, Vec3 right, Vec3 up, double now) {
+        float age = (float) (now - transfer.started());
+        Vec3 across = hand.subtract(transfer.source()).cross(new Vec3(0, 1, 0)).normalize();
+        for (int spark = 0; spark < 22; spark++) {
+            float travel = (age - spark * 0.29f) / (8 + spark % 3 * 0.55f);
+            if (travel < 0 || travel >= 1) continue;
+            float phase = transfer.phase() + spark * 2.39996323f;
+            float bend = Mth.sin(travel * Mth.PI);
+            float spread = 0.08f + spark % 5 * 0.026f;
+            Vec3 center = transfer.source().lerp(hand, travel * (0.70f + 0.30f * travel))
+                    .add(across.scale(Mth.cos(phase + travel * 4) * spread * bend))
+                    .add(0, bend * (0.36 + Mth.sin(phase) * 0.13), 0).subtract(camera);
+            if (center.lengthSqr() < 0.09) continue;
+            float fade = Math.min(1, (1 - travel) * 9);
+            int rgb = spark % 3 == 0 ? 0xFFF2B2 : spark % 3 == 1 ? 0xFFB83C : 0xFF7620;
+            float size = (0.037f + spark % 4 * 0.013f) * (0.65f + 0.35f * fade);
+            drawPixel(vertices, pose, center, right, up, size, phase + travel * 2.4f,
+                    FastColor.ARGB32.color(Math.round(248 * fade), rgb));
+        }
     }
 
     private static void drawPixel(VertexConsumer vertices, Matrix4f pose, Vec3 center, Vec3 right, Vec3 up,
@@ -208,6 +269,7 @@ public final class IgnitionEmberTrail {
     private static void syncLevel(ClientLevel current) {
         if (current != level) {
             EMBERS.clear();
+            TRANSFERS.clear();
             level = current;
         }
     }

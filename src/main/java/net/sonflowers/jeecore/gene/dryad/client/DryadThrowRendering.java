@@ -55,18 +55,8 @@ public final class DryadThrowRendering {
                                             MultiBufferSource buffers, int light) {
         DryadThrowClient.Pose animation = DryadThrowClient.pose(player, partial);
         if (animation == null || player.isScoping()) return;
-        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
-        var model = renderer.getModel();
-        boolean left = player.getMainArm().getOpposite() == HumanoidArm.LEFT;
-        float side = left ? -1 : 1;
-        ModelPart arm = left ? model.leftArm : model.rightArm;
-        ModelPart sleeve = left ? model.leftSleeve : model.rightSleeve;
-        PlayerModelPart sleeveSetting = left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE;
-        PartPose armPose = arm.storePose();
-        PartPose sleevePose = sleeve.storePose();
-        boolean armVisible = arm.visible;
-        boolean sleeveVisible = sleeve.visible;
-
+        HumanoidArm hand = player.getMainArm().getOpposite();
+        float side = hand == HumanoidArm.LEFT ? -1 : 1;
         Vec3 eye = player.getEyePosition(partial);
         Vec3 look = player.getViewVector(partial);
         Vec3 right = Vec3.directionFromRotation(0, player.getViewYRot(partial) + 90);
@@ -76,10 +66,25 @@ public final class DryadThrowRendering {
                 .add(side * animation.follow() * 0.26, -0.23 * animation.follow(), 0.31 * animation.follow());
         Vec3 direction = palm.subtract(new Vec3(side * 0.78, -0.86, -0.19)).normalize();
 
+        renderFirstPersonSkinArm(player, hand, stack, buffers, light, palm, direction);
+    }
+
+    static void renderFirstPersonSkinArm(LocalPlayer player, HumanoidArm hand, PoseStack stack,
+                                         MultiBufferSource buffers, int light, Vec3 palm, Vec3 direction) {
+        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        var model = renderer.getModel();
+        boolean left = hand == HumanoidArm.LEFT;
+        float side = left ? -1 : 1;
+        ModelPart arm = left ? model.leftArm : model.rightArm;
+        ModelPart sleeve = left ? model.leftSleeve : model.rightSleeve;
+        PlayerModelPart sleeveSetting = left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE;
+        PartPose armPose = arm.storePose();
+        PartPose sleevePose = sleeve.storePose();
+        boolean armVisible = arm.visible;
+        boolean sleeveVisible = sleeve.visible;
+
         stack.pushPose();
-        stack.translate(palm.x, palm.y, palm.z);
-        stack.mulPose(new Quaternionf().rotationTo(0, 1, 0, (float) direction.x, (float) direction.y, (float) direction.z));
-        stack.translate(-side * 0.035, -0.55, 0);
+        positionFirstPersonArm(stack, side, palm, direction);
         arm.loadPose(PartPose.ZERO);
         sleeve.loadPose(PartPose.ZERO);
         arm.visible = true;
@@ -92,6 +97,12 @@ public final class DryadThrowRendering {
         arm.visible = armVisible;
         sleeve.visible = sleeveVisible;
         stack.popPose();
+    }
+
+    static void positionFirstPersonArm(PoseStack stack, float side, Vec3 palm, Vec3 direction) {
+        stack.translate(palm.x, palm.y, palm.z);
+        stack.mulPose(new Quaternionf().rotationTo(0, 1, 0, (float) direction.x, (float) direction.y, (float) direction.z));
+        stack.translate(-side * 0.035, -0.55, 0);
     }
 
     @SubscribeEvent
@@ -115,6 +126,7 @@ public final class DryadThrowRendering {
         Player player = minecraft.player;
         if (player == null || player != event.getCamera().getEntity() || !minecraft.options.getCameraType().isFirstPerson()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        if (player instanceof LocalPlayer local && DryadSnareCastRendering.isCasting(local, partial)) return;
         DryadThrowClient.Pose pose = DryadThrowClient.pose(player, partial);
         if (pose == null || !pose.hasFruit()) return;
 

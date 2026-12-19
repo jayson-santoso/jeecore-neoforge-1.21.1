@@ -108,7 +108,12 @@ public final class InfernalIgnitionArmLayer extends RenderLayer<AbstractClientPl
         } else if (InfernalChargeVfxRenderer.isIgnitionArmed(player) || showingThrowFlame(player)) {
             boolean right = player.getMainArm() == HumanoidArm.LEFT;
             ModelPart arm = right ? getParentModel().rightArm : getParentModel().leftArm;
-            renderArm(pose, buffers, player, arm, right, age, -1);
+            var flick = IgnitionFlickAnimation.active(player);
+            if (flick != null && flick.ignited() && InfernalChargeVfxRenderer.isIgnitionArmed(player)) {
+                renderFrame(pose, buffers, player, arm, right, COMBUSTION_START + flick.frame(player), age, true);
+            } else {
+                renderArm(pose, buffers, player, arm, right, age, -1);
+            }
         }
     }
 
@@ -126,9 +131,9 @@ public final class InfernalIgnitionArmLayer extends RenderLayer<AbstractClientPl
             return;
         }
         if (raging) return;
-        var flick = IgnitionFlickAnimation.active();
-        if (flick != null && flick.player() == player) {
-            int row = (flick.ignited() ? COMBUSTION_START : SPARK_START) + flick.frame();
+        var flick = IgnitionFlickAnimation.active(player);
+        if (flick != null) {
+            int row = (flick.ignited() ? COMBUSTION_START : SPARK_START) + flick.frame(player);
             renderFrame(pose, buffers, player, arm, right, row, time, flick.ignited());
             return;
         }

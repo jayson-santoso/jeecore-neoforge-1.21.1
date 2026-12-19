@@ -3,7 +3,7 @@ package net.sonflowers.jeecore.gene.nimbus;
 import java.util.Random;
 import java.util.UUID;
 
-/** Frame layout and animation contract for the original, transparent 64x112 player-supplied PNG. */
+/** Frame layout for the transparent 64x112 ribbon with cloud puffs baked into its fading tail. */
 public final class WindrunnerTrailSprite {
     public static final int TEXTURE_WIDTH = 64, TEXTURE_HEIGHT = 112, FRAME_HEIGHT = 16, FRAME_COUNT = 7;
     private static final int[] LOOP = {0, 1, 2, 3, 4, 5, 6};
@@ -20,7 +20,11 @@ public final class WindrunnerTrailSprite {
     /** Smooth spatial fade, independent of the trail sample's age-based fade. */
     public static float tailOpacity(double progress) {
         double u = Math.clamp(progress, 0, 1);
-        return (float)(1 - u * u * (3 - 2 * u));
+        double body = 1 - u * u * (3 - 2 * u);
+        double t = Math.clamp((u - .5) / .5, 0, 1);
+        // Keep the cloud puffs visible before easing to zero at the far tip.
+        double fragments = .5 * (1 - t * t * (3 - 2 * t));
+        return (float)Math.max(body, fragments);
     }
 
     public static float speedFactor(double blocksPerTick) {
@@ -50,7 +54,7 @@ public final class WindrunnerTrailSprite {
 
     public static Frame frame(int index) {
         int row = Math.clamp(index, 0, FRAME_COUNT - 1) * FRAME_HEIGHT;
-        // Crop the unused transparent padding through UVs; preserve the source PNG byte-for-byte.
+        // Both the ribbon and its baked cloud puffs remain inside these UV bounds.
         return new Frame(4.5f / TEXTURE_WIDTH, 46.5f / TEXTURE_WIDTH,
                 (row + 3.5f) / TEXTURE_HEIGHT, (row + 12.5f) / TEXTURE_HEIGHT);
     }

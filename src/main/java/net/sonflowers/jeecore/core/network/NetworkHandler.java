@@ -4,6 +4,7 @@ import net.sonflowers.jeecore.gene.dryad.network.DryadThrowPayload;
 import net.sonflowers.jeecore.gene.dryad.network.DryadFruitBouncePayload;
 
 import net.sonflowers.jeecore.gene.dryad.network.HealPayload;
+import net.sonflowers.jeecore.gene.dryad.network.DryadSnareCastPayload;
 import net.sonflowers.jeecore.gene.dryad.network.RootSnareVfxPayload;
 import net.sonflowers.jeecore.gene.infernal.network.AerialChargeImpactPayload;
 import net.sonflowers.jeecore.gene.infernal.network.IgnitionChargeStatePayload;
@@ -54,7 +55,10 @@ public class NetworkHandler {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("20");
+        PayloadRegistrar registrar = event.registrar("22");
+        registrar.playToClient(net.sonflowers.jeecore.gene.nimbus.network.NimbusLandingPayload.TYPE,
+                net.sonflowers.jeecore.gene.nimbus.network.NimbusLandingPayload.STREAM_CODEC,
+                net.sonflowers.jeecore.gene.nimbus.network.NimbusLandingPayload::handle);
         registrar.playToServer(TerragolemCarryInputPayload.TYPE,
                 TerragolemCarryInputPayload.STREAM_CODEC, TerragolemCarryInputPayload::handle);
         registrar.playToClient(TerragolemCarryStatePayload.TYPE,
@@ -266,6 +270,8 @@ public class NetworkHandler {
                 AerialChargeImpactPayload::handle
         );
 
+        registrar.playToClient(DryadSnareCastPayload.TYPE, DryadSnareCastPayload.STREAM_CODEC,
+                DryadSnareCastPayload::handle);
         registrar.playToClient(
                 RootSnareVfxPayload.TYPE,
                 RootSnareVfxPayload.STREAM_CODEC,

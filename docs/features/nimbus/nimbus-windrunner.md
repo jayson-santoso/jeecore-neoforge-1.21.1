@@ -125,14 +125,48 @@ first person and for observers. Repeated dodges emit separate four-wing bursts; 
 bursts are pruned, with a bounded queue. Death, player removal, explicit dodge reset,
 and world changes clear them. The original PNG colors are used without a tint.
 
+## Landing poofs
+
+The supplied `poof.png` and `poof1.png` are installed unchanged as two transparent
+32x192 landing sheets. Each landing randomly selects one sheet on the server, so
+the caster and observers see the same variant, initial angle, size, and rotation.
+The sprite lies flat just above the ground at the feet and stays at the contact
+location. Five visible frames play once over 13 ticks (0.65 seconds), followed by a gentle fade
+instead of abruptly selecting the sheet's blank final row. Size gradually grows
+from 80% to 125% of its base, while rotating roughly 7-14 degrees in either direction.
+The base diameter is about 40% larger than the first version. A more noticeable
+shulker-bullet destruction poof accompanies it, scaling linearly with accumulated
+descent from pitch 0.5 and volume 0.55 at three blocks or less to pitch 0.9 and
+volume 1.0 at twenty blocks. Greater falls stay capped; short dash landings use
+the minimum, while high dash landings retain their actual descent for scaling.
+Nimbus's fall event is canceled before vanilla fall-impact and block-thud sounds play.
+Landing sprites peak at 65% opacity and follow local block/sky lighting, with a
+small emissive brightness floor (28%, rising to 85% in full light). The shared
+alpha-preserving sprite shader keeps the fading edges visible without full-bright white rendering.
+
+A poof plays for ground contact after a fall of at least five blocks that also exceeds
+the player's normal safe fall distance and damage multiplier, and for a grounded cloud-dash ending even after
+a short fall. Descent is tracked separately from Nimbus's existing fall-distance
+reset; the immunity remains unchanged. Ordinary jumps/grounded steps, water, flight,
+climbing, slow-falling resets, and normal slime-block bounces do not produce a
+hazardous-fall poof. A high-fall dash landing produces one effect, not two. Dash
+termination in water or elytra flight produces no ground poof. The old dash-ending
+particle and pufferfish sound are replaced by this sprite and soft landing cue.
+Death, disconnection, dimension changes, large teleports, and world unload clear
+landing-tracking state. Existing ground poofs stay at their contact points until
+their short fade finishes; death or world unload removes them immediately.
+Client and server must both update for the new landing payload (protocol 21).
+
 ## Sprite-based foot trails
 
-The previous procedural strokes are replaced by the player-supplied `trail-sprite.png`,
-copied unchanged to `assets/jeecore/textures/effect/nimbus_wind_trail.png`. It already
-contains real transparency and seven vertically stacked 64x16 frames (64x112 total).
-The custom renderer selects frame UVs directly; no atlas animation metadata is needed.
-Nearest-neighbor filtering preserves the original pixel edges. The source artwork's
-unused transparent padding is cropped through UVs, without modifying the PNG.
+The player-supplied trail is adapted at
+`assets/jeecore/textures/effect/nimbus_wind_trail.png`, retaining its 64x112 resolution
+and seven 64x16 frames. The larger detached-looking cloud puffs are baked into the
+tail of each frame again: roughly 4x3-pixel near puffs and 3x2-pixel farther puffs.
+Near puffs are brighter; farther puffs have lower alpha and a gradual spatial fade.
+They animate with the ribbon and have no independent particle physics or emitter.
+The separate particle type and dedicated particle texture have been removed.
+The body remains unchanged, and frame UVs preserve the existing registration.
 
 Each foot has one main sprite strip with a faint, wider underlay. The two feet have stable UUID-seeded starting
 phases and subtly different playback speeds. The
@@ -203,8 +237,10 @@ borders. Each arrow uses a simplified 9x6 pixel silhouette instead of 13x8, and 
 bordered stack occupies 11x26 GUI pixels.
 
 Every promotion keeps the rising breeze/chime and plays the supplied transparent
-`cloudburst.png`, copied unchanged to `textures/effect/nimbus_cloudburst.png`, once
+`cloudburst.png`, subtly shaded at `textures/effect/nimbus_cloudburst.png`, once
 beside each leg. This replaces the procedural promotion puffs; dash visuals are unchanged.
+The 64x256 resolution, frame registration, silhouettes, and alpha mask are preserved;
+pale blue interior shading adds depth under the curls without changing their shapes.
 The 64x256 sheet has seven visible 64x32 poses and a blank final row. Fixed UV bounds
 preserve the artwork's expanding silhouette; the blank row is skipped so opacity can
 fade smoothly rather than disappear abruptly. Frames begin at ticks 0/2/5/10/17/25/34.
@@ -258,3 +294,11 @@ Visual layout, sound balance, and actual movement feel still need a client playt
 
 See [the playtest checklist](nimbus-windrunner-checklist.md).
 
+
+## Sneak-hover clouds
+
+Sneaking in midair emits three overlapping animated cloud puffs beneath Nimbus's feet every three client ticks, covering the left foot, center, and right foot. Puffs are about 50% larger than the initial version to form a compact cloud platform, independently of Nimble stage. Puffs use vanilla cloud sprites, last 36-48 ticks (1.8-2.4 seconds), grow gently, and fade in/out at up to 42% opacity with normal world lighting. They have no gravity or collision and keep their spawn position plus a tiny decaying backward horizontal velocity captured from the facing direction at emission; they do not inherit player velocity or follow later turns. A soft Breeze slide sound (volume 0.35, pitch 1.25) plays once upon entering hover, spatially for nearby observers. Emission stops while grounded, dead, spectating, swimming, riding, flying, or clouded. Releasing sneak stops emission while existing puffs finish their lifetime. Client particle limits and a 48-block emitter range bound visual work; world changes clear activation tracking. Sneak slow-fall movement itself is unchanged.
+
+Hover-cloud variation update: five puffs spawn every three ticks at independently randomized positions inside a compact 0.38-by-0.28-block elliptical footprint, with a 0.10-block vertical range below the feet. Each puff has its own size (0.16-0.36 base half-size) and peak opacity (24-50%). The existing fade envelope, 36-48-tick lifetime, and captured slight backward drift remain.
+
+Gust-pushed mob foot trails now use the same semi-transparent animated cloud particle as sneak hovering: randomized size and 24-50% peak opacity, gentle growth/fading, and a 36-48-tick lifetime. Two puffs per tick spawn at randomized foot-level offsets scaled to the mob width, with a tiny decaying drift opposite its horizontal movement at emission. The existing gust-trail timer and landing/low-speed expiry remain; damage, knockback, release shell, and caster ground fan are unchanged.

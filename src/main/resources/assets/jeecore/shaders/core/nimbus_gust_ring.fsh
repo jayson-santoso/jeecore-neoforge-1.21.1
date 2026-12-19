@@ -7,7 +7,7 @@ in vec4 vertexColor;
 out vec4 fragColor;
 
 void main() {
-    // UVs select a 32x32 frame in the sheet; preserve its four-color pixel palette.
+    // Preserve source sprite colors and faint fragments through their alpha fade.
     vec4 source = texture(Sampler0, texCoord0);
     vec4 color = source * vertexColor * ColorModulator;
     if (color.a < 0.003) discard;

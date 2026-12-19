@@ -4,8 +4,6 @@ package net.sonflowers.jeecore.gene.nimbus;
 public final class NimbusGustRingAnimation {
     public static final int RINGS = 3;
     public static final int SIDES = 4;
-    public static final int FRAMES = 8;
-    public static final int FRAME_TICKS = 3;
     public record Pose(double radius, double halfHeight, double rotation, double tiltX,
                        double tiltZ, double bob, double opacity) {}
     public record Point(double x, double y, double z) {}
@@ -23,9 +21,10 @@ public final class NimbusGustRingAnimation {
         double direction = ring == 1 ? -1 : 1;
         double phase = ring * 2.17;
         double instability = .025 + q * q * .30;
-        double radius = (.48 + ring * .125) * growth
+        // Give the tall middle wisp enough horizontal span to retain its sprite proportions.
+        double radius = (.48 + ring * .125) * (ring == 1 ? 1.65 : 1) * growth
                 * (1 + (.025 + q * q * .055) * Math.sin(time * .29 + phase)) + end * .18;
-        double heightBase = ring == 1 ? .24 : ring == 0 ? .045 : .085;
+        double heightBase = ring == 1 ? .18 : ring == 0 ? .045 : .085;
         double heightPulse = 1 + (ring == 1 ? .10 : .22) * Math.sin(time * .31 + phase);
         // Share height growth so the middle band is always tallest, even during entry.
         double heightGrowth = .015 + .985 * smooth(age / 8);
@@ -46,12 +45,20 @@ public final class NimbusGustRingAnimation {
         return .13 + .23 * q * q;
     }
 
-    public static int frameAt(double ticks, int ring) {
-        return Math.floorMod((long)Math.floor(ticks / FRAME_TICKS) + ring * 2, FRAMES);
+    /** Two traveling waves around the square; integer corners share exactly the same offset. */
+    public static double flutter(double perimeter, double age, int ring, double charge) {
+        return (.035 + .055 * Math.clamp(charge, 0, 1))
+                * (Math.sin(perimeter * Math.PI - age * .65 + ring * 2.17)
+                + .3 * Math.sin(perimeter * Math.PI * 2 + age * .43 + ring));
     }
 
-    public static float minV(int frame) { return (frame * 32 + 4f) / (32 * FRAMES); }
-    public static float maxV(int frame) { return (frame * 32 + 28f) / (32 * FRAMES); }
+    /** Continuous material coordinate around all four faces, accelerating with the charge. */
+    public static double flow(double perimeter, double age, int ring) {
+        double time = Math.max(0, age), active = Math.min(time, 24);
+        double travel = .045 * time + .10 * (active * active * active / (3 * 24 * 24)
+                + Math.max(0, time - 24));
+        return perimeter + ring * .63 + (ring == 1 ? -travel : travel);
+    }
 
     /** Adjacent sides reuse precisely the same corner positions, including the closing corner. */
     public static Point corner(Pose pose, int corner, boolean top) {

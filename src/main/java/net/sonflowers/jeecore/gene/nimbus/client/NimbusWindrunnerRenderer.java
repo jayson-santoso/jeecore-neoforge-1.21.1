@@ -153,7 +153,8 @@ public final class NimbusWindrunnerRenderer {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.08f, 1.08f, 1.08f, 1);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        // Preserve faint detached puffs through the tip fade instead of discarding low-alpha pixels.
+        RenderSystem.setShader(NimbusGustRingShader::get);
         RenderSystem.setShaderTexture(0, TEXTURE);
         mc.getTextureManager().getTexture(TEXTURE).setFilter(false, false);
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);

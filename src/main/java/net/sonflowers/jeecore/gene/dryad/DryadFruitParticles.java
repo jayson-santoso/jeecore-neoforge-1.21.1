@@ -13,7 +13,6 @@ public final class DryadFruitParticles {
             DeferredRegister.create(Registries.PARTICLE_TYPE, JeeCore.MOD_ID);
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> IMPACT_CLOUD =
             TYPES.register("dryad_fruit_impact_cloud", () -> new SimpleParticleType(false));
-
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_POOF =
             TYPES.register("dryad_aura_poof", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_TOTEM =

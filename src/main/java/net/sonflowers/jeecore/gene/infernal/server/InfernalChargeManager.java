@@ -1,5 +1,6 @@
 package net.sonflowers.jeecore.gene.infernal.server;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +36,7 @@ import net.sonflowers.jeecore.core.registry.ModEntities;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
@@ -69,11 +71,19 @@ public class InfernalChargeManager {
         PlayerGeneData data = player.getData(GeneDataAttachment.PLAYER_GENE_DATA);
         if (data.getIgnitionCooldownTicks() > 0 || isCharged(data)) return;
 
-        boolean ignited = player.getRandom().nextInt(3) == 0;
+        IgnitionHeatSource source = IgnitionHeatSource.findClosest(level, player);
+        float rage = Math.clamp(data.getRageBar() / (float) Math.max(1, data.getMaxRageBar()), 0, 1);
+        boolean ignited = source != null || level.dimension() == Level.NETHER
+                || player.getRandom().nextFloat() < 0.25f + 0.50f * rage;
+        Optional<BlockPos> absorbedFrom = Optional.empty();
         int cooldown = ignited ? IGNITED_COOLDOWN_TICKS : SPARK_COOLDOWN_TICKS;
         data.setIgnitionCooldownTicks(cooldown);
         data.setIgnitionCooldownDuration(cooldown);
         if (ignited) {
+            if (source != null && source.extinguish(level, player)) {
+                player.heal(3.0f);
+                absorbedFrom = Optional.of(source.pos());
+            }
             data.setIgnitionCharge(MAX_CHARGE);
             data.setIgnitionTimer(0);
             maybeStartQuickTime(player, data);
@@ -84,12 +94,8 @@ public class InfernalChargeManager {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FLINTANDSTEEL_USE,
                 SoundSource.PLAYERS, 0.8f, ignited ? 1.18f : 1.52f);
         sync(player, data);
-        var payload = new IgnitionFlickPayload(player.getId(), ignited);
-        if (ignited) {
-            PacketDistributor.sendToPlayer(serverPlayer, payload);
-        } else {
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, payload);
-        }
+        var payload = new IgnitionFlickPayload(player.getId(), ignited, absorbedFrom);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(serverPlayer, payload);
     }
 
     public static void tick(Player player) {

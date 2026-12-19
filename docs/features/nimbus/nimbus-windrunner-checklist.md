@@ -42,6 +42,11 @@ movement effects. Test repeated attacks both inside and after each 1.2-second do
 - [ ] Diagonal or sustained input does not produce runaway speed.
 - [ ] Air handling blends through stage changes instead of snapping.
 - [ ] Gravity, jump height, and existing sneak slow fall still behave normally.
+- [ ] Sneaking in midair forms soft animated cloud puffs beneath both feet; standing on the ground does not.
+- [ ] While stationary, the puffs linger with only slight backward drift; moving leaves a 1.8–2.4-second fading trail, without dragging old puffs along or redirecting them when turning.
+- [ ] Hover entry plays one soft breeze sound. Holding sneak does not repeat it; landing/releasing sneak and hovering again plays it again.
+- [ ] Hover clouds stop spawning on landing, death, gene change, swimming, riding, creative flight, elytra flight, and cloud/dash form; existing puffs finish fading naturally.
+- [ ] Nearby observers see the hover clouds and hear the activation sound; pausing or changing worlds does not leave a stuck emitter.
 - [ ] Gliding and dash retain their existing handling and do not charge momentum.
 - [ ] Swimming, climbing, riding, and creative flight do not charge momentum or activate custom air control.
 
@@ -65,6 +70,20 @@ movement effects. Test repeated attacks both inside and after each 1.2-second do
 - [ ] Sprinting rebuilds dodge charges as before.
 - [ ] Ownerless environmental damage does not trigger a dodge.
 - [ ] Self-inflicted damage does not trigger a dodge.
+
+## Landing poofs
+
+- [ ] Ordinary falls below five blocks produce no poof; falls of five blocks or more create one animated poof under the feet when otherwise eligible. Nimbus takes no fall damage.
+- [ ] Normal jumps and grounded steps do not play the high-fall effect.
+- [ ] Both supplied animations appear over repeated landings, with transparent backgrounds and sharp pixels.
+- [ ] The larger grounded sprite expands, rotates slightly, and completes its faster animation in about 0.65 seconds.
+- [ ] Each landing plays one clear, lower-pitched shulker-bullet poof; Nimbus's vanilla fall thud is absent.
+- [ ] Compare low, medium, and twenty-block falls: pitch rises from 0.5 to 0.9 and volume from 0.55 to 1.0; higher falls stay capped. Short dash landings use the minimum, and high dash landings scale with their descent.
+- [ ] Observers see the same variant and hear the landing poof.
+- [ ] A short cloud dash ending on the ground plays the poof too.
+- [ ] A damaging-height dash landing produces one poof/sound, not duplicate effects when dash protection ends.
+- [ ] Water, creative flight, slow falling, normal slime bounces, and dash termination in water/elytra flight do not falsely trigger ground landings.
+- [ ] Death, large teleports, changing dimensions, and reconnecting do not trigger false landings; existing ground poofs finish their short fade at the original contact point.
 
 ## Removed glide system
 
@@ -116,7 +135,8 @@ movement effects. Test repeated attacks both inside and after each 1.2-second do
 - [ ] Jumping straight up still renders a strip instead of collapsing its width.
 - [ ] Older corners remain stable while new sections are added; they do not slide or wobble each tick.
 - [ ] The main trail is brighter and slightly more opaque, with a faint 1.4x-width underlay. Both progressively fade to transparent at the far tip.
-- [ ] The shorter trails keep the original widths and transparent sprite background.
+- [ ] Larger cloud puffs are restored inside the trail sprite, with no independent particles.
+- [ ] Farther baked-in puffs gradually fade with the ribbon and retain the original pixel style.
 - [ ] Stopping ends emission and remaining sections fade within about 1.0–1.4 seconds.
 - [ ] Turning in place does not emit new sections; resuming does not connect across a pause.
 - [ ] Dash, vanilla elytra flight, and dodge cloud form suppress new passive trails.
@@ -143,7 +163,7 @@ movement effects. Test repeated attacks both inside and after each 1.2-second do
 - [ ] Every Nimble promotion retains the rising breeze/chime and plays the supplied cloudburst sprite once, beside both legs.
 - [ ] I/II/III bursts become successively larger (65%/82.5%/100% of the full size).
 - [ ] All burst stages are 15% larger than before; III reaches about 2.70 blocks long and 1.04 wide per leg.
-- [ ] Promotion smoke uses the original PNG colors with no added cool tint or brightness boost; running trails keep their existing brightness.
+- [ ] Promotion/dodge cloudburst has subtle pale blue shading under the curls, with unchanged silhouettes, alpha, frame sizes, and no extra tint.
 - [ ] Both promotion smoke panels tilt outward 60 degrees into a V, with a wider faint overlay behind the main smoke.
 - [ ] The background is transparent and pixel edges stay crisp, with no neighboring sprite rows showing.
 - [ ] Burst direction follows actual movement, including sideways running; stationary promotion falls back to facing.

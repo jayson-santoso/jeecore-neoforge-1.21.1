@@ -28,12 +28,12 @@ import java.util.Map;
 /** Three translucent square hoops, each assembled from four animated wind-streak sprites. */
 @EventBusSubscriber(modid = JeeCore.MOD_ID, value = Dist.CLIENT)
 public final class NimbusGustChargeRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(JeeCore.MOD_ID,
-            "textures/effect/nimbus_gust_ring.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+            JeeCore.MOD_ID, "textures/effect/nimbus_gust_ring_atlas.png");
     private static final Map<Integer, Charge> CHARGES = new HashMap<>();
     private static ClientLevel level;
     private record Face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int alphaA, int alphaB, int alphaC, int alphaD,
-                        double distance, int frame) {}
+                        double distance, float u0, float u1, int variant) {}
     private static final class Charge {
         final long started;
         double ended = -1;
@@ -102,13 +102,13 @@ public final class NimbusGustChargeRenderer {
                 var pose = NimbusGustRingAnimation.pose(ring, now - state.started, charge, exit,
                         NimbusGustManager.CHARGE_TICKS);
                 if (pose.opacity() < .003) continue;
-                int frame = NimbusGustRingAnimation.frameAt(now, ring);
-                addFaces(faces, center, pose, feet, firstPerson, camera, 1, frame);
-                var halo = new NimbusGustRingAnimation.Pose(pose.radius() * 1.015,
-                        pose.halfHeight() * (1.8 + .45 * charge * charge),
+                double age = now - state.started;
+                addFaces(faces, center, pose, feet, firstPerson, camera, 1, age, ring, charge);
+                var halo = new NimbusGustRingAnimation.Pose(pose.radius() * (ring == 1 ? 1.005 : 1.015),
+                        pose.halfHeight() * (ring == 1 ? 1.2 + .15 * charge * charge : 1.8 + .45 * charge * charge),
                         pose.rotation(), pose.tiltX(), pose.tiltZ(), pose.bob(), pose.opacity());
                 addFaces(overlays, center, halo, feet, firstPerson, camera,
-                        NimbusGustRingAnimation.glowStrength(charge), frame);
+                        NimbusGustRingAnimation.glowStrength(charge), age, ring, charge);
             }
         }
         if (faces.isEmpty()) return;
@@ -130,7 +130,6 @@ public final class NimbusGustChargeRenderer {
             RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
                     com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
             RenderSystem.setShader(NimbusGustRingShader::get);
-            RenderSystem.setShaderTexture(0, TEXTURE);
             RenderSystem.setShaderColor(1, 1, 1, 1);
             drawFaces(overlays, matrix, camera);
             RenderSystem.defaultBlendFunc();
@@ -146,31 +145,85 @@ public final class NimbusGustChargeRenderer {
     }
 
     private static void addFaces(ArrayList<Face> faces, Vec3 center, NimbusGustRingAnimation.Pose pose,
-                                 Vec3 feet, boolean firstPerson, Vec3 camera, double opacityScale, int frame) {
+                                 Vec3 feet, boolean firstPerson, Vec3 camera, double opacityScale,
+                                 double age, int ring, double charge) {
         for (int side = 0; side < NimbusGustRingAnimation.SIDES; side++) {
-            Vec3 a = corner(center, pose, side, true), b = corner(center, pose, side + 1, true);
-            Vec3 c = corner(center, pose, side + 1, false), d = corner(center, pose, side, false);
-            double distance = a.add(b).add(c).add(d).scale(.25).distanceToSqr(camera);
-            double opacity = pose.opacity() * opacityScale;
-            faces.add(new Face(a, b, c, d, alpha(a, feet, opacity, firstPerson),
-                    alpha(b, feet, opacity, firstPerson), alpha(c, feet, opacity, firstPerson),
-                    alpha(d, feet, opacity, firstPerson), distance, frame));
+            // Share one scrolling coordinate around the entire perimeter, including corners.
+            for (int segment = 0; segment < 8; segment++) {
+                double t0 = segment / 8.0, t1 = (segment + 1) / 8.0;
+                if (ring == 1) {
+                    // Keep the dedicated broad two-wisp silhouette intact on each large face.
+                    addStrip(faces, center, pose, feet, firstPerson, camera, opacityScale,
+                            age, ring, charge, side, t0, t1, t0, t1);
+                    continue;
+                }
+                double start = NimbusGustRingAnimation.flow(side + t0, age, ring);
+                double end = NimbusGustRingAnimation.flow(side + t1, age, ring);
+                // Split precisely at sprite boundaries; never interpolate across a UV wrap.
+                double boundary = Math.floor(start) + 1;
+                if (boundary < end - 1e-8) {
+                    double split = t0 + boundary - start;
+                    addStrip(faces, center, pose, feet, firstPerson, camera, opacityScale,
+                            age, ring, charge, side, t0, split, start, boundary);
+                    addStrip(faces, center, pose, feet, firstPerson, camera, opacityScale,
+                            age, ring, charge, side, split, t1, boundary, end);
+                } else {
+                    addStrip(faces, center, pose, feet, firstPerson, camera, opacityScale,
+                            age, ring, charge, side, t0, t1, start, end);
+                }
+            }
         }
+    }
+
+    private static void addStrip(ArrayList<Face> faces, Vec3 center, NimbusGustRingAnimation.Pose pose,
+                                 Vec3 feet, boolean firstPerson, Vec3 camera, double opacityScale,
+                                 double age, int ring, double charge, int side,
+                                 double t0, double t1, double materialStart, double materialEnd) {
+        Vec3 a = flowingCorner(center, pose, side, t0, true, age, ring, charge);
+        Vec3 b = flowingCorner(center, pose, side, t1, true, age, ring, charge);
+        Vec3 c = flowingCorner(center, pose, side, t1, false, age, ring, charge);
+        Vec3 d = flowingCorner(center, pose, side, t0, false, age, ring, charge);
+        double distance = a.add(b).add(c).add(d).scale(.25).distanceToSqr(camera);
+        double opacity = pose.opacity() * opacityScale;
+        long tile = (long)Math.floor((materialStart + materialEnd) * .5);
+        float u0 = (float)(materialStart - tile), u1 = (float)(materialEnd - tile);
+        if (ring == 1) {
+            // Mirror alternate faces so neighboring corners sample the exact same edge pixels.
+            if ((side & 1) != 0) { u0 = 1 - u0; u1 = 1 - u1; }
+            // Remove transparent horizontal padding and stretch the complete wisp to the corner.
+            u0 = (1.5f + 29 * u0) / 32;
+            u1 = (1.5f + 29 * u1) / 32;
+        }
+        faces.add(new Face(a, b, c, d, alpha(a, feet, opacity, firstPerson),
+                alpha(b, feet, opacity, firstPerson), alpha(c, feet, opacity, firstPerson),
+                alpha(d, feet, opacity, firstPerson), distance,
+                u0, u1, ring == 1 ? 2 : Math.floorMod(tile, 2)));
     }
 
     private static void drawFaces(ArrayList<Face> faces, Matrix4f matrix, Vec3 camera) {
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (Face face : faces) {
-            float minV = NimbusGustRingAnimation.minV(face.frame), maxV = NimbusGustRingAnimation.maxV(face.frame);
-            vertex(buffer, matrix, face.a.subtract(camera), 0, minV, face.alphaA);
-            vertex(buffer, matrix, face.b.subtract(camera), 1, minV, face.alphaB);
-            vertex(buffer, matrix, face.c.subtract(camera), 1, maxV, face.alphaC);
-            vertex(buffer, matrix, face.d.subtract(camera), 0, maxV, face.alphaD);
+            float u0 = (face.variant + face.u0) / 3f, u1 = (face.variant + face.u1) / 3f;
+            float minV = face.variant == 2 ? 8.5f / 32 : 24.5f / 64;
+            float maxV = face.variant == 2 ? 24.5f / 32 : 40.5f / 64;
+            vertex(buffer, matrix, face.a.subtract(camera), u0, minV, face.alphaA);
+            vertex(buffer, matrix, face.b.subtract(camera), u1, minV, face.alphaB);
+            vertex(buffer, matrix, face.c.subtract(camera), u1, maxV, face.alphaC);
+            vertex(buffer, matrix, face.d.subtract(camera), u0, maxV, face.alphaD);
         }
         MeshData mesh = buffer.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
+    private static Vec3 flowingCorner(Vec3 center, NimbusGustRingAnimation.Pose pose, int side, double t,
+                                      boolean top, double age, int ring, double charge) {
+        // Shared full-width corner positions keep every side joined, including the large hoop.
+        Vec3 start = corner(center, pose, side, top), end = corner(center, pose, side + 1, top);
+        Vec3 point = start.lerp(end, t);
+        double wave = NimbusGustRingAnimation.flutter(side + t, age, ring, charge);
+        // Grow the wave with the ring so all sides still begin tiny at the torso.
+        return point.add(0, wave * pose.halfHeight() * 2, 0);
+    }
     private static Vec3 corner(Vec3 center, NimbusGustRingAnimation.Pose pose, int index, boolean top) {
         var point = NimbusGustRingAnimation.corner(pose, index, top);
         return center.add(point.x(), point.y(), point.z());

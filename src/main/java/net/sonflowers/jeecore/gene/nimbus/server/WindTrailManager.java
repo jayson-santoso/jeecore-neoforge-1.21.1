@@ -1,6 +1,5 @@
 package net.sonflowers.jeecore.gene.nimbus.server;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,6 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.sonflowers.jeecore.JeeCore;
+import net.sonflowers.jeecore.gene.nimbus.NimbusParticles;
 
 /**
  * Emits server particles for gust-pushed living entities and clears their trail tags on expiry or
@@ -38,14 +38,21 @@ public class WindTrailManager {
             }
 
             if (entity.level() instanceof ServerLevel serverLevel) {
-                Vec3 motion = entity.getDeltaMovement();
+                Vec3 backward = entity.getDeltaMovement().multiply(1, 0, 1).normalize().scale(-1);
+                double spread = Math.clamp(entity.getBbWidth() * .4, .18, .6);
                 for (int i = 0; i < 2; i++) {
                     float lerp = i / 2.0f;
                     double x = Mth.lerp(lerp, entity.xo, entity.getX());
                     double y = Mth.lerp(lerp, entity.yo, entity.getY());
                     double z = Mth.lerp(lerp, entity.zo, entity.getZ());
-                    serverLevel.sendParticles(ParticleTypes.POOF, x, y + 0.5, z, 1,
-                            motion.x * -0.5, motion.y * -0.5, motion.z * -0.5, 0.05);
+                    double angle = serverLevel.random.nextDouble() * Math.PI * 2;
+                    double radius = Math.sqrt(serverLevel.random.nextDouble()) * spread;
+                    double drift = .006 + serverLevel.random.nextDouble() * .006;
+                    // Count zero sends the captured velocity directly, rather than random spread.
+                    serverLevel.sendParticles(NimbusParticles.HOVER_CLOUD.get(),
+                            x + Math.cos(angle) * radius, y + .02 + serverLevel.random.nextDouble() * .06,
+                            z + Math.sin(angle) * radius, 0,
+                            backward.x * drift, -.0005, backward.z * drift, 1);
                 }
             }
 

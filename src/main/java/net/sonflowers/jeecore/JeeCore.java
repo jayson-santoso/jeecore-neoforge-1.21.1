@@ -33,6 +33,7 @@ public class JeeCore {
         net.sonflowers.jeecore.core.registry.ModSounds.SOUNDS.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModEntities.ENTITIES.register(modEventBus);
         net.sonflowers.jeecore.gene.dryad.DryadFruitParticles.TYPES.register(modEventBus);
+        net.sonflowers.jeecore.gene.nimbus.NimbusParticles.TYPES.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModMobEffects.EFFECTS.register(modEventBus);
         NetworkHandler.register(modEventBus);
         net.sonflowers.jeecore.core.gene.GeneDataAttachment.ATTACHMENT_TYPES.register(modEventBus);

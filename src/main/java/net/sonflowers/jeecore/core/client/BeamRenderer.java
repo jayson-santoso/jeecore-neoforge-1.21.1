@@ -417,6 +417,8 @@ public class BeamRenderer {
             BufferUploader.drawWithShader(meshData);
         }
 
+        WindRenderer.renderSprites(matrix, camera, gameTime);
+
         // Smoke exit owns separate tessellator buffers and changes blending. Finish the shared beam
         // mesh before starting those passes.
         SmokeExitRenderer.render(matrix, gameTime);
