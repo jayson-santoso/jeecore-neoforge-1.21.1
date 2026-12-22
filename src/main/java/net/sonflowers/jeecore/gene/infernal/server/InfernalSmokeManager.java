@@ -169,7 +169,8 @@ public class InfernalSmokeManager {
             player.removeEffect(MobEffects.LEVITATION);
             removeSwimSpeedModifier(player);
             if (wasActive) {
-                data.setSmokeCooldownTicks(STOP_COOLDOWN_TICKS);
+                data.setSmokeCooldownTicks(net.sonflowers.jeecore.core.skilltree.Skills.cooldown(
+                        player, STOP_COOLDOWN_TICKS, "primary"));
                 spawnSmokeExitBurst(player);
             }
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),

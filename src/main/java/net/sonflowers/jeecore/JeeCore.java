@@ -36,6 +36,7 @@ public class JeeCore {
         net.sonflowers.jeecore.gene.nimbus.NimbusParticles.TYPES.register(modEventBus);
         net.sonflowers.jeecore.core.registry.ModMobEffects.EFFECTS.register(modEventBus);
         NetworkHandler.register(modEventBus);
+        net.sonflowers.jeecore.core.skilltree.Skills.init();
         net.sonflowers.jeecore.core.gene.GeneDataAttachment.ATTACHMENT_TYPES.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
     }

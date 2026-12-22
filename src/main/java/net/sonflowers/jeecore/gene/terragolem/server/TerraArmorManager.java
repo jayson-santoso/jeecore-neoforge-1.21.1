@@ -292,7 +292,8 @@ public final class TerraArmorManager {
     }
 
     private static void startCooldown(ServerPlayer player, int cooldownTicks) {
-        setCooldownDeadline(player, overworldTime(player) + cooldownTicks);
+        setCooldownDeadline(player, overworldTime(player)
+                + net.sonflowers.jeecore.core.skilltree.Skills.cooldown(player, cooldownTicks, "special"));
         net.sonflowers.jeecore.core.ability.AbilityHandler.syncCooldowns(player);
     }
 

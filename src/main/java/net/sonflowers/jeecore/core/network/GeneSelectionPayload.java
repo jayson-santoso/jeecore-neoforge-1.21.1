@@ -13,7 +13,6 @@ import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneDataAttachment;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
 import net.sonflowers.jeecore.core.gene.PlayerGeneData;
-import net.sonflowers.jeecore.core.ability.AbilityHandler;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalChargeManager;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalPassiveHandler;
 import net.sonflowers.jeecore.gene.infernal.server.InfernalSmokeManager;
@@ -71,7 +70,7 @@ public record GeneSelectionPayload(String geneId) implements CustomPacketPayload
                         TerragolemPassiveHandler.applyPassiveAttributes(player);
                     }
                     PacketDistributor.sendToPlayer(player, new GeneStatePayload(gene.getSerializedName()));
-                    AbilityHandler.syncCooldowns(player);
+                    net.sonflowers.jeecore.core.skilltree.Skills.refresh(player);
                 }
             }
         });

@@ -23,5 +23,17 @@
   "commands.jeecore.spore.spawn_failed": "Unable to spawn a spore here.",
   "commands.jeecore.spore.cleared": "Cleared %s spores.",
   "effect.jeecore.nimble": "Nimble",
-  "hud.jeecore.nimble": "Nimble"
+  "hud.jeecore.nimble": "Nimble",
+  "key.jeecore.skill_tree": "Skill Tree",
+  "screen.jeecore.skill_tree": "%s Skill Tree",
+  "screen.jeecore.skill_tree.major": "Major upgrade",
+  "screen.jeecore.skill_tree.minor": "Minor upgrade",
+  "screen.jeecore.skill_tree.owned": "Owned",
+  "screen.jeecore.skill_tree.closed": "Buy a connected upgrade first.",
+  "screen.jeecore.skill_tree.missing": "Costs %s shards. You need %s more.",
+  "screen.jeecore.skill_tree.buy": "Click to buy for %s shards.",
+  "message.jeecore.skill_tree.locked": "Secondary ability locked. Press %s to open the skill tree.",
+  "message.jeecore.skill_tree.none": "There is no skill tree for you yet.",
+  "commands.jeecore.skills.reset": "Took back all upgrades of %s.",
+  "commands.jeecore.skills.grant": "Gave %s upgrades to %s."
 }

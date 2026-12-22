@@ -47,7 +47,9 @@ public final class NimbusGustManager {
                 && GeneHelper.getPlayerGene(player) == Gene.NIMBUS;
     }
     public static void start(ServerPlayer player) {
-        if (!valid(player) || CHARGES.containsKey(player.getUUID()) || !AbilityHandler.canUseSecondary(player)) return;
+        if (!valid(player) || CHARGES.containsKey(player.getUUID())
+                || net.sonflowers.jeecore.core.skilltree.Skills.blocksSecondary(player)
+                || !AbilityHandler.canUseSecondary(player)) return;
         Charge state = new Charge(player);
         CHARGES.put(player.getUUID(), state);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new GustChargePayload(true, state.started, player.getId()));

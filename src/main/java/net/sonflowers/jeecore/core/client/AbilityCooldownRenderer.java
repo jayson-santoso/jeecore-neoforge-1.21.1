@@ -32,6 +32,9 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
     private static final ResourceLocation NIMBUS_SECONDARY_ICON = ResourceBarSprite.texture("nimbus_secondary");
     private static final ResourceLocation TERRAGOLEM_PRIMARY_ICON = ResourceBarSprite.texture("terragolem_primary");
     private static final ResourceLocation TERRAGOLEM_SPECIAL_ICON = ResourceBarSprite.texture("terragolem_special");
+    /** Placeholder from vanilla, on a secondary ability that the skill tree has not unlocked yet. */
+    private static final ResourceLocation LOCK_ICON =
+            ResourceLocation.withDefaultNamespace("container/cartography_table/locked");
     private static double ignitionQuickTimeStartGameTime = 0.0;
     private static int ignitionQuickTimeZoneStart = -1;
     private static int ignitionQuickTimeZoneWidth = -1;
@@ -79,6 +82,12 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
                             ClientHudState.getSecondaryCooldown(), false);
                 }
             }
+        }
+        if (net.sonflowers.jeecore.core.skilltree.ClientSkills.secondaryLocked(gene.getSerializedName())) {
+            // The Infernal secondary ability has the first box, all others the second.
+            int lockX = gene == Gene.INFERNAL ? x : x + SIZE + GAP;
+            graphics.fill(lockX, y, lockX + SIZE, y + SIZE, 0xB0101018);
+            graphics.blitSprite(LOCK_ICON, lockX + 7, y + 5, 10, 14);
         }
     }
 

@@ -16,6 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
 import net.sonflowers.jeecore.core.network.CooldownStatePayload;
+import net.sonflowers.jeecore.core.skilltree.Skills;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,11 +47,18 @@ public class AbilityHandler {
         syncCooldown(player, true);
     }
 
+    /** The full cooldown after the player's skill tree upgrades. */
+    private static int maxCooldown(Player player, boolean primary) {
+        Gene gene = GeneHelper.getPlayerGene(player);
+        return primary ? Skills.cooldown(player, gene.getPrimaryCooldown(), "primary")
+                : Skills.cooldown(player, gene.getSecondaryCooldown(), "secondary");
+    }
+
     public static int getPrimaryCooldownRemaining(Player player) {
         long current = player.level().getGameTime();
-        Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = cooldowns(player, true).getOrDefault(player.getUUID(), -(long) gene.getPrimaryCooldown());
-        return (int) Math.clamp(gene.getPrimaryCooldown() - (current - lastUse), 0, gene.getPrimaryCooldown());
+        int max = maxCooldown(player, true);
+        long lastUse = cooldowns(player, true).getOrDefault(player.getUUID(), -(long) max);
+        return (int) Math.clamp(max - (current - lastUse), 0, max);
     }
 
     public static boolean canUseSecondary(Player player) {
@@ -64,9 +72,9 @@ public class AbilityHandler {
 
     public static int getSecondaryCooldownRemaining(Player player) {
         long current = player.level().getGameTime();
-        Gene gene = GeneHelper.getPlayerGene(player);
-        long lastUse = cooldowns(player, false).getOrDefault(player.getUUID(), -(long) gene.getSecondaryCooldown());
-        return (int) Math.clamp(gene.getSecondaryCooldown() - (current - lastUse), 0, gene.getSecondaryCooldown());
+        int max = maxCooldown(player, false);
+        long lastUse = cooldowns(player, false).getOrDefault(player.getUUID(), -(long) max);
+        return (int) Math.clamp(max - (current - lastUse), 0, max);
     }
 
     public static void usePrimaryAbility(Player player) {
@@ -87,6 +95,7 @@ public class AbilityHandler {
 
     public static void useSecondaryAbility(Player player) {
         Gene gene = GeneHelper.getPlayerGene(player);
+        if (Skills.blocksSecondary(player)) return;
         if (!canUseSecondary(player)) return;
 
         if (gene == Gene.DRYAD && DryadPassiveHandler.isAbilityBlocked(player)) return;
@@ -109,8 +118,7 @@ public class AbilityHandler {
     }
 
     private static void syncCooldown(Player player, boolean primary) {
-        Gene gene = GeneHelper.getPlayerGene(player);
-        int maxTicks = primary ? gene.getPrimaryCooldown() : gene.getSecondaryCooldown();
+        int maxTicks = maxCooldown(player, primary);
         int remainingTicks = primary ? getPrimaryCooldownRemaining(player) : getSecondaryCooldownRemaining(player);
         if (player instanceof ServerPlayer serverPlayer) {
             int slot = primary ? CooldownStatePayload.PRIMARY : CooldownStatePayload.SECONDARY;
@@ -123,7 +131,8 @@ public class AbilityHandler {
         syncCooldown(player, false);
         if (player instanceof ServerPlayer serverPlayer && GeneHelper.getPlayerGene(player) == Gene.TERRAGOLEM) {
             PacketDistributor.sendToPlayer(serverPlayer, new CooldownStatePayload(CooldownStatePayload.ALTERNATIVE,
-                    TerraArmorManager.getCooldownRemaining(player), TerraArmorManager.COOLDOWN_TICKS));
+                    TerraArmorManager.getCooldownRemaining(player),
+                    Skills.cooldown(player, TerraArmorManager.COOLDOWN_TICKS, "special")));
         }
     }
 

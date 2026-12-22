@@ -76,7 +76,8 @@ public class InfernalChargeManager {
         boolean ignited = source != null || level.dimension() == Level.NETHER
                 || player.getRandom().nextFloat() < 0.25f + 0.50f * rage;
         Optional<BlockPos> absorbedFrom = Optional.empty();
-        int cooldown = ignited ? IGNITED_COOLDOWN_TICKS : SPARK_COOLDOWN_TICKS;
+        int cooldown = net.sonflowers.jeecore.core.skilltree.Skills.cooldown(player,
+                ignited ? IGNITED_COOLDOWN_TICKS : SPARK_COOLDOWN_TICKS, "secondary");
         data.setIgnitionCooldownTicks(cooldown);
         data.setIgnitionCooldownDuration(cooldown);
         if (ignited) {

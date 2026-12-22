@@ -379,7 +379,8 @@ public class TerragolemReadyUpManager {
     }
 
     public static void startHold(Player player) {
-        if (!canStartBeam(player) || !AbilityHandler.canUseSecondary(player)) return;
+        if (!canStartBeam(player) || net.sonflowers.jeecore.core.skilltree.Skills.blocksSecondary(player)
+                || !AbilityHandler.canUseSecondary(player)) return;
         TerragolemRepairManager.interrupt(player);
         // Knockback recoil opposite the player's facing (ignored while sneaking).
         if (!player.isShiftKeyDown()) {
