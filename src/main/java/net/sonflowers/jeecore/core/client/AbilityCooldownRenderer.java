@@ -24,12 +24,14 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
     private static final int SIZE = 24;
     private static final int GAP = 4;
     private static final int BOTTOM_MARGIN = 38;
-    private static final ResourceLocation DRYAD_PRIMARY_ICON = ResourceLocation.fromNamespaceAndPath(
-            "jeecore", "textures/gui/hud/dryad_primary.png");
-    private static final ResourceLocation DRYAD_SECONDARY_ICON = ResourceLocation.fromNamespaceAndPath(
-            "jeecore", "textures/gui/hud/dryad_secondary.png");
-    private static final ResourceLocation INFERNAL_SECONDARY_ICON = ResourceLocation.fromNamespaceAndPath(
-            "jeecore", "textures/gui/hud/infernal_secondary.png");
+    private static final ResourceLocation DRYAD_PRIMARY_ICON = ResourceBarSprite.texture("dryad_primary");
+    private static final ResourceLocation DRYAD_SECONDARY_ICON = ResourceBarSprite.texture("dryad_secondary");
+    private static final ResourceLocation INFERNAL_PRIMARY_ICON = ResourceBarSprite.texture("infernal_primary");
+    private static final ResourceLocation INFERNAL_SECONDARY_ICON = ResourceBarSprite.texture("infernal_secondary");
+    private static final ResourceLocation NIMBUS_PRIMARY_ICON = ResourceBarSprite.texture("nimbus_primary");
+    private static final ResourceLocation NIMBUS_SECONDARY_ICON = ResourceBarSprite.texture("nimbus_secondary");
+    private static final ResourceLocation TERRAGOLEM_PRIMARY_ICON = ResourceBarSprite.texture("terragolem_primary");
+    private static final ResourceLocation TERRAGOLEM_SPECIAL_ICON = ResourceBarSprite.texture("terragolem_special");
     private static double ignitionQuickTimeStartGameTime = 0.0;
     private static int ignitionQuickTimeZoneStart = -1;
     private static int ignitionQuickTimeZoneWidth = -1;
@@ -62,20 +64,19 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         } else if (gene == Gene.TERRAGOLEM) {
             renderTerragolemCooldowns(graphics, mc, x, y, gameTime);
         } else {
+            boolean dryad = gene == Gene.DRYAD;
             if (gene.getPrimaryCooldown() > 0) {
-                if (gene == Gene.DRYAD) {
-                    renderIconCooldown(graphics, mc, x, y, gameTime, DRYAD_PRIMARY_ICON, ClientHudState.getPrimaryCooldown());
-                } else {
-                    renderCooldown(graphics, mc, x, y, "P", ClientHudState.getPrimaryCooldown(), gameTime, getPrimaryReadyColor(gene), gene, false);
-                }
+                renderIconCooldown(graphics, mc, x, y, gameTime, dryad ? DRYAD_PRIMARY_ICON : NIMBUS_PRIMARY_ICON,
+                        ClientHudState.getPrimaryCooldown(), false);
             }
             if (gene.getSecondaryCooldown() > 0) {
                 if (gene == Gene.NIMBUS && NimbusGustClient.isCharging()) {
-                    renderGustCharge(graphics, x + SIZE + GAP, y, gameTime);
-                } else if (gene == Gene.DRYAD) {
-                    renderIconCooldown(graphics, mc, x + SIZE + GAP, y, gameTime, DRYAD_SECONDARY_ICON, ClientHudState.getSecondaryCooldown());
+                    float charge = NimbusGustClient.chargeProgress(gameTime);
+                    renderIconFill(graphics, NIMBUS_SECONDARY_ICON, x + SIZE + GAP, y, charge, charge >= 1);
                 } else {
-                    renderCooldown(graphics, mc, x + SIZE + GAP, y, "S", ClientHudState.getSecondaryCooldown(), gameTime, getSecondaryReadyColor(gene), gene, false);
+                    renderIconCooldown(graphics, mc, x + SIZE + GAP, y, gameTime,
+                            dryad ? DRYAD_SECONDARY_ICON : NIMBUS_SECONDARY_ICON,
+                            ClientHudState.getSecondaryCooldown(), false);
                 }
             }
         }
@@ -89,9 +90,10 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         boolean beamBlocked = usingBeam || recovering || overheated || ClientHudState.getTerraArmorPhase() != 0;
         var primary = ClientHudState.getPrimaryCooldown();
         var secondary = ClientHudState.getSecondaryCooldown();
-        renderCooldown(graphics, mc, x, y, "P", primary, gameTime, 0xFFCD853F, Gene.TERRAGOLEM,
+        renderIconCooldown(graphics, mc, x, y, gameTime, TERRAGOLEM_PRIMARY_ICON, primary,
                 beamBlocked && primary.ready(gameTime));
-        renderCooldown(graphics, mc, x + SIZE + GAP, y, "S", secondary, gameTime, 0xFFE88B4A, Gene.TERRAGOLEM,
+        // The sustained beam has no drawn icon yet, so it keeps the lettered box.
+        renderCooldown(graphics, mc, x + SIZE + GAP, y, "S", secondary, gameTime, 0xFFE88B4A,
                 beamBlocked && secondary.ready(gameTime));
         renderTerraArmorCooldown(graphics, mc, x + 2 * (SIZE + GAP), y, gameTime, usingBeam || recovering || overheated);
     }
@@ -101,49 +103,30 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         int phase = ClientHudState.getTerraArmorPhase();
         if (phase == 0) {
             var cooldown = ClientHudState.getAlternativeCooldown();
-            renderCooldown(graphics, mc, x, y, "T", cooldown, gameTime,
-                    0xFFCD853F, Gene.TERRAGOLEM, blocked && cooldown.ready(gameTime));
+            renderIconCooldown(graphics, mc, x, y, gameTime, TERRAGOLEM_SPECIAL_ICON, cooldown,
+                    blocked && cooldown.ready(gameTime));
             return;
         }
 
-        drawArmorFrame(graphics, x, y, 0xFF402A18);
-        if (phase == 1) {
-            graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, 0xFFFFB84A);
-            graphics.fill(x + 3, y + 3, x + SIZE - 3, y + SIZE - 3, 0xFFFFD778);
-            drawArmorLabel(graphics, mc, x, y, 0xFF5A3218);
-            return;
-        }
-
-        // During the zero-heat grace period, the bright armor overlay drains away over five seconds.
-        drawArmorFrame(graphics, x, y, 0xFF35302A);
-        drawArmorLabel(graphics, mc, x, y, 0xFFD9D0C2);
-        int height = Math.round((SIZE - 4) * ClientHudState.getTerraArmorGraceProgress(gameTime));
-        if (height > 0) {
-            graphics.enableScissor(x + 2, y + SIZE - 2 - height, x + SIZE - 2, y + SIZE - 2);
-            graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, 0xFFFFB84A);
-            drawArmorLabel(graphics, mc, x, y, 0xFF5A3218);
-            graphics.disableScissor();
-        }
+        drawActiveFrame(graphics, x, y, 0xFFFFD778);
+        // During the zero-heat grace period, the bright icon drains away over five seconds.
+        float remaining = phase == 1 ? 1 : ClientHudState.getTerraArmorGraceProgress(gameTime);
+        renderIconFill(graphics, TERRAGOLEM_SPECIAL_ICON, x, y, remaining, phase == 1);
     }
 
-    private static void drawArmorFrame(GuiGraphics graphics, int x, int y, int interior) {
-        graphics.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, 0xAA000000);
-        graphics.fill(x, y, x + SIZE, y + SIZE, 0xFFFFFFFF);
-        graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, 0xFF37291E);
-        graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, interior);
-    }
-
-    private static void drawArmorLabel(GuiGraphics graphics, Minecraft mc, int x, int y, int color) {
-        graphics.drawString(mc.font, "T", x + (SIZE - mc.font.width("T")) / 2,
-                y + (SIZE - mc.font.lineHeight) / 2, color, false);
+    /** Outlines an icon whose ability is currently running or armed. */
+    private static void drawActiveFrame(GuiGraphics graphics, int x, int y, int color) {
+        graphics.fill(x - 2, y - 2, x + SIZE + 2, y + SIZE + 2, 0xAA000000);
+        graphics.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, color);
     }
 
     private static void renderIconCooldown(GuiGraphics graphics, Minecraft mc, int x, int y, double gameTime,
-                                           ResourceLocation icon, ClientHudState.CooldownState cooldown) {
-        boolean ready = cooldown.ready(gameTime);
-        float progress = Math.max(0, Math.min(1, cooldown.progress(gameTime)));
+                                           ResourceLocation icon, ClientHudState.CooldownState cooldown,
+                                           boolean disabled) {
+        boolean ready = !disabled && cooldown.ready(gameTime);
+        float progress = disabled ? 0 : Math.max(0, Math.min(1, cooldown.progress(gameTime)));
         renderIconFill(graphics, icon, x, y, progress, ready);
-        if (!ready) {
+        if (!ready && !disabled) {
             float seconds = cooldown.remainingTicks(gameTime) / 20f;
             String text = seconds >= 10 ? Integer.toString((int) Math.ceil(seconds)) : String.format("%.1f", seconds);
             graphics.drawString(mc.font, text, x + (SIZE - mc.font.width(text)) / 2,
@@ -171,20 +154,6 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         graphics.pose().scale(SIZE / 16f, SIZE / 16f, 1);
         graphics.blit(icon, 0, 0, 0, 0, 16, 16, 16, 16);
         graphics.pose().popPose();
-    }
-
-    private static void renderGustCharge(GuiGraphics graphics, int x, int y, double gameTime) {
-        float progress = NimbusGustClient.chargeProgress(gameTime);
-        int fillHeight = Math.round((SIZE - 4) * progress);
-        int fillTop = y + SIZE - 2 - fillHeight;
-        int readyColor = getSecondaryReadyColor(Gene.NIMBUS);
-        graphics.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, 0xAA000000);
-        graphics.fill(x, y, x + SIZE, y + SIZE, 0xFFFFFFFF);
-        graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, darken(readyColor, 0.18f));
-        graphics.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, darken(readyColor, 0.34f));
-        if (fillHeight > 0) {
-            graphics.fill(x + 2, fillTop, x + SIZE - 2, y + SIZE - 2, readyColor);
-        }
     }
 
     private static void renderRageBar(GuiGraphics graphics, Minecraft mc, DeltaTracker deltaTracker, int x, int y, double gameTime, boolean isRaging) {
@@ -262,7 +231,6 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
             ClientHudState.CooldownState cooldown,
             double gameTime,
             int readyColor,
-            Gene gene,
             boolean disabled
     ) {
         boolean ready = !disabled && cooldown.ready(gameTime);
@@ -303,23 +271,6 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         graphics.drawString(mc.font, text, textX, textY, color, true);
     }
 
-    private static int getPrimaryReadyColor(Gene gene) {
-        return switch (gene) {
-            case DRYAD -> 0xFFFFD700; // Bright yellow/gold for elixir.
-            case NIMBUS -> 0xFF87CEEB;
-            case TERRAGOLEM -> 0xFFCD853F; // Sandy brown for ready-up.
-            default -> 0xFFE9F6FF;
-        };
-    }
-
-    private static int getSecondaryReadyColor(Gene gene) {
-        return switch (gene) {
-            case DRYAD -> 0xFF90EE90; // Light green for root snare.
-            case NIMBUS -> 0xFF87CEEB;
-            default -> 0xFFE9F6FF;
-        };
-    }
-
     private static int darken(int argb, float factor) {
         int a = (argb >>> 24) & 0xFF;
         int r = (int) (((argb >>> 16) & 0xFF) * factor);
@@ -336,8 +287,8 @@ public class AbilityCooldownRenderer implements LayeredDraw.Layer {
         double tickStart = mc.level.getGameTime();
         var cooldown = new ClientHudState.CooldownState(data.getIgnitionCooldownTicks(),
                 data.getIgnitionCooldownDuration(), tickStart);
-        renderCooldown(graphics, mc, x, y, "", cooldown, gameTime,
-                armed ? 0xFFFF4A1C : 0xFFFFAD45, Gene.INFERNAL, blocked);
+        if (armed && !blocked && cooldown.ready(gameTime)) drawActiveFrame(graphics, x, y, 0xFFFF4A1C);
+        renderIconCooldown(graphics, mc, x, y, gameTime, INFERNAL_PRIMARY_ICON, cooldown, blocked);
 
         if (!blocked && data.isIgnitionQuickTimeActive() && armed) {
             int centerX = mc.getWindow().getGuiScaledWidth() / 2;

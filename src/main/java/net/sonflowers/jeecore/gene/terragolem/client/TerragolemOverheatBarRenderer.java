@@ -5,8 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.sonflowers.jeecore.core.client.ClientHudState;
+import net.sonflowers.jeecore.core.client.ResourceBarSprite;
 import net.sonflowers.jeecore.core.gene.Gene;
 import net.sonflowers.jeecore.core.gene.GeneDataAttachment;
 import net.sonflowers.jeecore.core.gene.GeneHelper;
@@ -16,10 +18,7 @@ import net.sonflowers.jeecore.core.gene.PlayerGeneData;
  * Renders the local heat HUD with smoothed draining and synchronized overheat warnings.
  */
 public class TerragolemOverheatBarRenderer implements LayeredDraw.Layer {
-    private static final int BAR_WIDTH = 8;
-    private static final int BAR_HEIGHT = 54;
-    private static final int RIGHT_MARGIN = 8;
-    private static final int BOTTOM_MARGIN = 14;
+    private static final ResourceLocation BAR = ResourceBarSprite.texture("terragolem_overheat_bar");
     private static final float LOW_HEAT_SHAKE_TICKS = 8;
     private static final float CONVERSION_FLIGHT_TICKS = 15;
 
@@ -95,38 +94,19 @@ public class TerragolemOverheatBarRenderer implements LayeredDraw.Layer {
             shakeX += 3.8f * decay * decay * (float) Math.sin(lowHeatAge * 2.6);
         }
 
-        int x = mc.getWindow().getGuiScaledWidth() - RIGHT_MARGIN - BAR_WIDTH;
-        int y = mc.getWindow().getGuiScaledHeight() - BOTTOM_MARGIN - BAR_HEIGHT;
-        int fillHeight = Math.round(BAR_HEIGHT * fillPercent);
-
-        graphics.pose().pushPose();
-        graphics.pose().translate(shakeX, shakeY, 0);
-        graphics.fill(x - 2, y - 2, x + BAR_WIDTH + 2, y + BAR_HEIGHT + 2, 0xAA000000);
-
         // Warn from 75%; after overheating, use a steady slow pulse throughout cooldown.
-        int borderColor = 0xFFFFFFFF;
+        float greenBlue = 1;
         if (warningHeat >= 0.75f || overheated) {
-            float flash = warningFlash(gameTime, warningHeat, overheated);
-            int gb = 255 - (int) (215 * flash);
-            borderColor = 0xFF000000 | (255 << 16) | (gb << 8) | gb;
+            greenBlue = 1 - 0.84f * warningFlash(gameTime, warningHeat, overheated);
         }
-
-        graphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, borderColor);
-        graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, 0xCC14100C);
-
-        // Gradient fill: light orange at the bottom -> deep red pink at the top.
-        for (int i = 0; i < fillHeight; i++) {
-            float t = fillHeight <= 1 ? 1.0f : (float) i / (fillHeight - 1);
-            graphics.fill(x, y + BAR_HEIGHT - 1 - i, x + BAR_WIDTH, y + BAR_HEIGHT - i, overheatGradient(t));
-        }
-        graphics.pose().popPose();
+        ResourceBarSprite.draw(graphics, BAR, fillPercent, gameTime, true, 1, greenBlue, greenBlue, shakeX, shakeY);
         if (converting && maxHeat > 0 && mc.getCameraEntity() == mc.player
                 && ClientHudState.getTerraArmorAbsorptionPoints() > 0) {
-            drawConversion(graphics, x, y, conversionAge, convertedHeat / maxHeat);
+            drawConversion(graphics, conversionAge, convertedHeat / maxHeat);
         }
     }
 
-    private static void drawConversion(GuiGraphics graphics, int x, int y, float age, float sourceFill) {
+    private static void drawConversion(GuiGraphics graphics, float age, float sourceFill) {
         float targetX = TerraArmorHeartsHud.targetX();
         float targetY = TerraArmorHeartsHud.targetY();
         if (targetX <= 0 || targetY <= 0) return;
@@ -136,9 +116,9 @@ public class TerragolemOverheatBarRenderer implements LayeredDraw.Layer {
             if (travel < 0 || travel >= 1) continue;
             float eased = travel * (2 - travel);
             float arc = 4 * travel * (1 - travel);
-            float originX = x + BAR_WIDTH / 2f + (index % 3 - 1);
-            float originY = y + BAR_HEIGHT
-                    - BAR_HEIGHT * sourceFill * TerraArmorHeartsHud.remainingConversion(releaseTick);
+            float originX = ResourceBarSprite.fillCenterX(graphics) + (index % 3 - 1);
+            float originY = ResourceBarSprite.fillBottomY(graphics)
+                    - ResourceBarSprite.FILL_HEIGHT * sourceFill * TerraArmorHeartsHud.remainingConversion(releaseTick);
             int pixelX = Math.round(Mth.lerp(eased, originX, targetX));
             int pixelY = Math.round(Mth.lerp(eased, originY, targetY) - arc * (13 + 3 * (index % 4)));
             int size = index % 3 == 0 ? 2 : 1;
@@ -154,7 +134,7 @@ public class TerragolemOverheatBarRenderer implements LayeredDraw.Layer {
         return (float) Math.sin(gameTime * speed) * 0.5f + 0.5f;
     }
 
-    // t: 0 = bottom (light orange) -> 1 = top (deep red pink).
+    // Heat particle colors. t: 0 = light orange -> 1 = deep red pink.
     private static int overheatGradient(float t) {
         int r = (int) (255 + (215 - 255) * t);
         int g = (int) (180 + (25 - 180) * t);
